@@ -1,6 +1,7 @@
 function doGet() {
   member_();
   return HtmlService.createHtmlOutputFromFile('index').setTitle('Orma')
+    .setFaviconUrl('https://raw.githubusercontent.com/KUWAnOTi/orma/main/orma-icon.png')
     .addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 
