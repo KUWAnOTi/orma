@@ -141,11 +141,17 @@ function placeIndex(point,radius,category,mine=false) {
       const row=indexedPost_(file);
       if (row.category!==category) continue;
       if (mine ? row.owner!==owner : !visibility_(row,point,radius).visible) continue;
-      rows.push({id:row.id,title:row.title,category,groupId:row.groupId,time:row.time});
+      const summary={id:row.id,title:row.title,category,groupId:row.groupId,time:row.time};
+      if (point_(row.point)) summary.mapPoint=mine ? row.point : approximatePoint_(row.point);
+      rows.push(summary);
     }
     query.pageToken=batch.nextPageToken;
   } while(query.pageToken);
   return rows.sort((a,b)=>b.time-a.time);
+}
+
+function approximatePoint_(point) {
+  return {lat:Number(point.lat.toFixed(3)),lng:Number(point.lng.toFixed(3))};
 }
 
 function sharedEntry(id,point,radius,mine=false) {
@@ -162,7 +168,7 @@ function sharedEntry(id,point,radius,mine=false) {
     hasMemory:Boolean(row.memory)};
   if (row.postedAt!==undefined) result.postedAt=row.postedAt;
   if (point_(row.point)) {
-    result.mapPoint={lat:Number(row.point.lat.toFixed(3)),lng:Number(row.point.lng.toFixed(3))};
+    result.mapPoint=approximatePoint_(row.point);
   }
   if (access.meters!==null) {
     result.distance=Math.ceil(access.meters/100)*100;
