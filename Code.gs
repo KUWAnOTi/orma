@@ -23,11 +23,15 @@ function member_() {
 }
 
 function folder_() {
-  const id = PropertiesService.getScriptProperties().getProperty('FOLDER_ID');
+  const settings = PropertiesService.getScriptProperties();
+  const id = settings.getProperty('FOLDER_ID');
   const folder = Drive.Files.get(id, {supportsAllDrives:true, fields:'id,driveId,mimeType,inheritedPermissionsDisabled'});
-  if (folder.mimeType !== 'application/vnd.google-apps.folder' ||
-      (folder.driveId && !folder.inheritedPermissionsDisabled)) {
-    throw Error('保存先にはアクセス制限付きの専用フォルダーを指定してください。');
+  if (folder.mimeType !== 'application/vnd.google-apps.folder' || folder.id === folder.driveId) {
+    throw Error('FOLDER_ID に投稿専用のフォルダーを指定してください。');
+  }
+  if (folder.driveId && !folder.inheritedPermissionsDisabled &&
+      settings.getProperty('SHARED_DRIVE_ACCESS') !== 'inherit') {
+    throw Error('保存先のアクセス制限を有効にするか、共有ドライブの権限を使う場合は SHARED_DRIVE_ACCESS に inherit を設定してください。');
   }
   return folder;
 }
@@ -156,6 +160,9 @@ function sharedEntry(id,point,radius,mine=false) {
   const result={id,title:row.title,note:row.note,rating:row.rating,photo:row.photo,radius:row.radius,time:row.time,
     hasMemory:Boolean(row.memory)};
   if (row.postedAt!==undefined) result.postedAt=row.postedAt;
+  if (point_(row.point)) {
+    result.mapPoint={lat:Number(row.point.lat.toFixed(3)),lng:Number(row.point.lng.toFixed(3))};
+  }
   if (access.meters!==null) {
     result.distance=Math.ceil(access.meters/100)*100;
     if (access.meters<=100 && row.memory) result.memory=row.memory;
