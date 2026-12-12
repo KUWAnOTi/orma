@@ -146,7 +146,7 @@ function entryCard(r){
  if(r.photo){const img=add('img','');img.src=r.photo;img.alt=r.title+'の写真';}
  if(r.postedAt != null)add('small',new Date(r.postedAt).toLocaleString('ja-JP',{dateStyle:'medium',timeStyle:'short'}));
  else if(r.postedAt===undefined)add('small',new Date(r.time).toLocaleDateString('ja-JP'));
- if(r.radius!==undefined)add('div',r.radius==='all'?'研究室全体に共有':'共有半径 '+r.radius+' m').className='muted';
+ if(r.radius!==undefined)add('div',r.radius==='all'?'利用者全員に共有':'共有半径 '+r.radius+' m').className='muted';
  if(r.rating)add('span','★'.repeat(r.rating)).className='stars';add('p',r.note);
  if(r.memory){
    const section=add('details','');
@@ -208,7 +208,7 @@ el('locate').onclick=async()=>{el('locate').disabled=true;point=null;el('positio
  catch(e){el('position').textContent=e.message;}finally{el('locate').disabled=false;}};
 let preview='';
 el('photo').onchange=()=>{if(preview)URL.revokeObjectURL(preview);const file=el('photo').files[0];preview=file?URL.createObjectURL(file):'';const src=preview || keptPhoto;el('thumb').hidden=!src;el('removePhoto').hidden=!src;if(src)el('thumb').src=src;};
-function scope(){const shared=el('scope').value==='shared';el('memoryHint').textContent=shared?'記録地点から100 m以内にいる研究室メンバーが開けます。読むだけでも参加できます。':'自分の日記に保存すると、このひとことも自分だけが読めます。';el('radiusField').hidden=!shared;el('save').textContent=editing?'変更を保存':shared?'研究室に共有':'日記に保存';el('hint').textContent=shared?(el('radius').value==='all'?'場所を問わず、登録メンバー全員が閲覧できます。':'選んだ半径内にいる登録メンバーが閲覧できます。'):'写真・場所・本文をこのブラウザーに保存します。';}
+function scope(){const shared=el('scope').value==='shared';el('memoryHint').textContent=shared?'記録地点から100 m以内にいるこのOrmaの利用者が開けます。読むだけでも参加できます。':'自分の日記に保存すると、このひとことも自分だけが読めます。';el('radiusField').hidden=!shared;el('save').textContent=editing?'変更を保存':shared?'研究室に共有':'日記に保存';el('hint').textContent=shared?(el('radius').value==='all'?'場所を問わず、このOrmaの利用者全員が閲覧できます。':'選んだ半径内にいるこのOrmaの利用者が閲覧できます。'):'写真・場所・本文をこのブラウザーに保存します。';}
 el('radius').onchange=scope;el('scope').onchange=()=>{detach();scope();suggest();};el('scope').options[1].disabled=!connected;scope();
 el('mode').textContent=connected?'研究室共有版 · Google ドライブ連携':'端末版 · 研究室での共有には Google ドライブ連携版を使用します。';
 el('form').onsubmit=async e=>{e.preventDefault();if(el('save').disabled)return;

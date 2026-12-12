@@ -5,11 +5,21 @@ function doGet() {
 }
 
 function member_() {
-  const email = Session.getActiveUser().getEmail().toLowerCase();
-  const members = (PropertiesService.getScriptProperties().getProperty('MEMBERS') || '')
-    .split(',').map(s => s.trim().toLowerCase());
-  if (!email || !members.includes(email)) throw Error('研究室の登録アカウントでログインしてください。');
-  return email;
+  const email = Session.getActiveUser().getEmail().trim().toLowerCase();
+  if (!email) throw Error('Googleアカウントを確認できません。組織のアカウントでログインしてください。');
+  const settings = PropertiesService.getScriptProperties();
+  const allowed = key => (settings.getProperty(key) || '').split(',').map(value => value.trim().toLowerCase());
+  const domain = email.split('@')[1];
+  if (allowed('MEMBERS').includes(email) || (domain && allowed('ALLOWED_DOMAINS').includes(domain))) return email;
+  const fileId = (settings.getProperty('MEMBERS_FILE_ID') || '').trim();
+  if (fileId) {
+    const file = Drive.Files.get(fileId,{supportsAllDrives:true,fields:'trashed,mimeType'});
+    if (!file.trashed && file.mimeType === 'text/plain') {
+      const listed = driveText_(fileId).split(/\r?\n/).some(line => line.trim().toLowerCase() === email);
+      if (listed) return email;
+    }
+  }
+  throw Error('このGoogleアカウントにはOrmaの利用権限がありません。');
 }
 
 function folder_() {
@@ -79,10 +89,14 @@ function postShared(p) {
     {supportsAllDrives:true,fields:'id'});
 }
 
-function readPost_(file) {
-  const url = 'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media&supportsAllDrives=true';
+function driveText_(id) {
+  const url = 'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true';
   const response = UrlFetchApp.fetch(url,{headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()}});
-  const row = JSON.parse(response.getContentText());
+  return response.getContentText('UTF-8');
+}
+
+function readPost_(file) {
+  const row = JSON.parse(driveText_(file.id));
   return {...row,id:file.id,category:row.category || 'food',groupId:row.groupId || file.name.slice(5,-5),
     radius:row.radius ?? 1000,version:row.version || 0};
 }
