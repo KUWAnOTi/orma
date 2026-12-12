@@ -40,3 +40,15 @@ Google の設定資料: [ウェブアプリ](https://developers.google.com/apps-
 3. 名簿対応版をデプロイした後は、同じファイルを編集するか、Driveの「版を管理」から更新版をアップロードします。次のアクセス判定から追加・削除が反映され、再デプロイは不要です。別ファイルとして作り直した場合はIDを更新してください。
 
 `ALLOWED_DOMAINS`、`MEMBERS`、名簿のいずれかが一致すると許可されます。名簿だけで制限する場合は前の2つを空にします。組織内限定デプロイの場合、組織外のアカウントは名簿に書いてもGoogleの公開設定で制限されます。
+
+## GitHub から公開版を更新する
+
+リポジトリの `.github/workflows/deploy-orma.yml` を `main` に反映すると、Actions に「Deploy Orma」が表示されます。初回設定は次のとおりです。
+
+1. デプロイした大学アカウントで [Apps Script のユーザー設定](https://script.google.com/home/usersettings) を開き、「Google Apps Script API」をオンにします。
+2. Windows の PowerShell で `npx.cmd --yes --package=@google/clasp@3.4.1 clasp login` を実行し、同じ大学アカウントで承認します（Node.js 22 を推奨）。
+3. [GitHub の Actions secrets](https://github.com/KUWAnOTi/orma/settings/secrets/actions) で「New repository secret」を選び、名前を `CLASPRC_JSON` にします。PowerShell で `Get-Content -Raw "$env:USERPROFILE/.clasprc.json" | Set-Clipboard` を実行し、コピーした JSON を Secret 欄に貼り付けて保存します。このファイルは認証情報です。リポジトリやチャットには載せないでください。
+4. 同じ設定画面の「Variables」で、リポジトリ変数を2つ登録します。`ORMA_SCRIPT_ID` は Apps Script の「プロジェクトの設定」にあるスクリプト ID、`ORMA_DEPLOYMENT_ID` は現在の公開 URL の `/s/` と `/exec` の間の ID です。
+5. 初回は GitHub の「Actions」→「Deploy Orma」→「Run workflow」で `main` を選んで実行し、成功後に既存の公開 URL を開いて確認します。以後は `Code.gs` または `index.html` が `main` にプッシュされるたびに、同じデプロイを新しいバージョンへ更新します。
+
+運用開始後はこの2ファイルの変更を GitHub で管理します。次回の反映時には Apps Script エディタ上の同ファイルが GitHub の内容で上書きされます。Drive API の設定を含む既存マニフェストは公開プロジェクトから引き継ぎ、スクリプトプロパティは引き続き Apps Script で管理します。

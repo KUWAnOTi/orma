@@ -1,0 +1,61 @@
+name: Deploy Orma
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - Code.gs
+      - index.html
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orma-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install clasp
+        run: npm install --global @google/clasp@3.4.1
+      - name: Update existing web app
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ vars.ORMA_SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ vars.ORMA_DEPLOYMENT_ID }}
+        run: |
+          set -euo pipefail
+          : "${CLASPRC_JSON:?Set the CLASPRC_JSON repository secret}"
+          : "${SCRIPT_ID:?Set ORMA_SCRIPT_ID}"
+          : "${DEPLOYMENT_ID:?Set ORMA_DEPLOYMENT_ID}"
+          umask 077
+          trap 'rm -f "$HOME/.clasprc.json"' EXIT
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          unset CLASPRC_JSON
+          cd "$(mktemp -d)"
+          clasp clone-script "$SCRIPT_ID"
+          clasp list-deployments | grep -F -- "$DEPLOYMENT_ID " > /dev/null
+          # The live editor may use the Japanese default filename. Preserve it and the live manifest.
+          scripts=()
+          for file in Code.{js,gs} コード.{js,gs}; do
+            if [[ -f "$file" ]]; then scripts+=("$file"); fi
+          done
+          if [[ ${#scripts[@]} != 1 || ! -f index.html || ! -f appsscript.json ]]; then
+            echo 'Could not identify the existing Orma files.' >&2
+            exit 1
+          fi
+          cp "$GITHUB_WORKSPACE/Code.gs" "${scripts[0]}"
+          cp "$GITHUB_WORKSPACE/index.html" index.html
+          clasp push --force
+          clasp update-deployment "$DEPLOYMENT_ID" --description "Orma ${GITHUB_SHA:0:7}"
