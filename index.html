@@ -249,7 +249,9 @@ function showRows(allRows){
      }catch(e){el('message').textContent=e.message;more.hidden=false;}
      finally{more.disabled=false;}
    }
-   box.append(summary,date,document.createElement('br'),button('ここに記録を追加',()=>appendTo(latest)),body,more);
+   box.append(summary,date);
+   if(page==='mine' && connected)box.append(sharingControl(latest));
+   box.append(document.createElement('br'),button('ここに記録を追加',()=>appendTo(latest)),body,more);
    box.ontoggle=()=>{if(box.open && !offset && !more.disabled)loadPage();};
    el('cards').append(box);
    const located=entries.find(r=>r.point || r.mapPoint);
@@ -261,6 +263,59 @@ function showRows(allRows){
    }
  }
  drawOverview();
+}
+const sharingChanges=new Set();
+function sharingControl(row){
+ const panel=document.createElement('div');
+ const shared=row.source==='shared';
+ const radius=el('radius').cloneNode(true);
+ radius.removeAttribute('id');radius.setAttribute('aria-label','投稿の公開範囲');
+ if(!shared && row.point)radius.value=String(row.radius ?? 1000);
+ if(!shared && !row.point){
+   radius.value='all';
+   for(const option of radius.options)option.disabled=option.value!=='all';
+ }
+ if(!shared){
+   const label=document.createElement('label');
+   label.append('公開範囲 ',radius);panel.append(label);
+ }
+ const toggle=button(shared?'共有をオフにする':'共有をオンにする',async()=>{
+   const token=row.source+'-'+row.id;
+   if(sharingChanges.has(token))return;
+   if(!shared && row.memory && !row.point){
+     el('message').textContent='ひとことを共有するには「編集」で記録地点を設定してください。';return;
+   }
+   const prompt=shared?'このブラウザに保存し、研究室への共有を取り下げますか？':
+     '「'+row.title+'」を'+radius.selectedOptions[0].textContent+'の範囲で研究室に共有しますか？ 保存フォルダーを直接閲覧できる人は記録地点やひとことも確認できます。';
+   if(!confirm(prompt))return;
+   sharingChanges.add(token);toggle.disabled=true;
+   try{
+     if(shared){
+       const full=await call('sharedEntry',row.id,null,'all',true);
+       const rows=diary(),id='withdraw-'+row.id+'-'+full.version;
+       if(!rows.some(entry=>entry.id===id)){
+         rows.unshift({...full,id,version:0});
+         localStorage.setItem(key,JSON.stringify(rows));
+       }
+       await call('changeShared',row.id,full.version,null);
+     }else{
+       const fresh=diary().find(entry=>entry.id===row.id);
+       if(!fresh || (fresh.version || 0)!==(row.version || 0))throw Error('投稿が変更されています。一覧から開き直してください。');
+       await call('publishDiary',{...fresh,note:fresh.note ?? '',photo:fresh.photo ?? '',rating:fresh.rating ?? 0,
+         postedAt:fresh.postedAt===undefined?fresh.time:fresh.postedAt,radius:radius.value==='all'?'all':Number(radius.value)});
+       const keep=diary().filter(entry=>entry.id!==row.id || (entry.version || 0)!==(fresh.version || 0));
+       localStorage.setItem(key,JSON.stringify(keep));
+     }
+     candidateCache=null;
+     if(page==='mine'){
+       el('ownSource').value='all';navigate('mine');
+       el('message').textContent=shared?'共有をオフにし、このブラウザに保存しました。':'共有をオンにしました。';
+     }
+   }catch(e){
+     if(page==='mine'){navigate('mine');el('message').textContent='共有の切り替えを完了できませんでした。'+e.message;}
+   }finally{sharingChanges.delete(token);toggle.disabled=false;}
+ });
+ panel.append(toggle);return panel;
 }
 function entryMap(point,approximate){
  const map=document.createElement('details');

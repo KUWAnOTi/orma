@@ -90,8 +90,31 @@ function postShared(p) {
   const record = record_(p, member_());
   const folder = folder_();
   const name = 'post-'+Utilities.getUuid()+'.json';
-  Drive.Files.create({name,parents:[folder.id],description:indexDescription_(record)},Utilities.newBlob(JSON.stringify(record),'application/json',name),
+  createPostFile_(record,folder,name);
+}
+
+function createPostFile_(record,folder,name) {
+  return Drive.Files.create({name,parents:[folder.id],description:indexDescription_(record)},Utilities.newBlob(JSON.stringify(record),'application/json',name),
     {supportsAllDrives:true,fields:'id'});
+}
+
+function publishDiary(p) {
+  const owner=member_();
+  const record=record_(p,owner);
+  if (typeof p.id!=='string' || !p.id || p.id.length>200 || !Number.isSafeInteger(p.time))
+    throw Error('日記を開き直してください。');
+  record.time=p.time;
+  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify([owner,p.id,p.version || 0]));
+  const name='post-'+digest.map(byte=>(byte & 255).toString(16).padStart(2,'0')).join('')+'.json';
+  const folder=folder_();
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const query={q:"'"+folder.id+"' in parents and name = '"+name+"' and trashed = false",
+      supportsAllDrives:true,includeItemsFromAllDrives:true,fields:'files(id)'};
+    if(folder.driveId)Object.assign(query,{corpora:'drive',driveId:folder.driveId});
+    if(!(Drive.Files.list(query).files || []).length)createPostFile_(record,folder,name);
+  } finally {lock.releaseLock();}
 }
 
 function driveText_(id) {
