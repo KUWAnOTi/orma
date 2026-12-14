@@ -14,20 +14,21 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 :root{--wordmark-gap:0px} /* 「rma」の左右位置。小さいほどロゴに近づく */
 #adjustMap{height:270px;border-radius:10px}
 [hidden]{display:none!important}.source-label{font-family:"Zen Kaku Gothic New","Yu Gothic",Meiryo,sans-serif;display:inline-block;border-radius:5px;padding:1px 7px;background:#e6eee6;font-size:.8em;margin-left:8px}
+.write-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}.write-head h2,.share-switch{margin:0}.share-switch{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.9rem}.share-switch input{appearance:none;width:38px;height:22px;padding:2px;margin:0;border-radius:16px;background:#727d76;cursor:pointer}.share-switch input::before{content:"";display:block;background:white;width:16px;height:16px;border-radius:50%}.share-switch input:checked{background:#205441}.share-switch input:checked::before{transform:translateX(15px)}.share-switch input:disabled{opacity:.6}#nearbyChoices{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}#nearbyChoices button{font-size:.85rem;padding:4px 9px;overflow-wrap:anywhere}
 </style></head>
-<body><header><b role="img" aria-label="Orma"><img alt="" src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/orma-icon-editable.svg"><span>rma</span></b><small>研究室のフィールドノート</small></header><main>
+<body><header><b role="img" aria-label="Orma"><img alt="" src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/orma-icon-editable.svg"><span>rma</span></b><small>グループのフィールドノート</small></header><main>
 <h1>今日のあしあと</h1><p>お店や訪れた場所に、ひとことを残す。</p>
-<nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">記録する</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">地図で探す</button><button data-page="mine">自分の投稿</button><button data-page="near">研究室の投稿</button></nav>
+<nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">記録する</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">地図で探す</button><button data-page="mine">自分の投稿</button><button data-page="near">グループの投稿</button></nav>
 <p role="status" id="message"></p>
 <div class="categories" role="group" aria-label="記録の種類"><button type="button" data-kind="food" aria-pressed="true">飲食店</button><button type="button" data-kind="place" aria-pressed="false">場所・イベント</button></div>
-<section class="panel" id="write"><h2 id="formHeading">新しい記録</h2><button id="detach" type="button" hidden>追加先を解除</button><form id="form">
+<section class="panel" id="write"><div class="write-head"><h2 id="formHeading">新しい記録</h2><label class="share-switch"><input type="checkbox" role="switch" aria-label="グループに共有" form="form" id="scope"><span id="scopeText">グループに共有しない</span></label></div><button id="detach" type="button" hidden>追加先を解除</button><form id="form">
 <label for="photo">写真</label><button type="button" id="pickPhoto">写真を選ぶ</button><input type="file" accept="image/*" id="photo" hidden><img id="thumb" alt="選んだ写真" hidden>
 <button type="button" id="removePhoto" hidden>写真を外す</button>
 <label for="postedAt">投稿日時（任意）</label><input type="datetime-local" id="postedAt"> <button type="button" id="clearDate">日時を入れない</button>
 <label for="title">お店の名前・日記のタイトル</label><input type="text" id="title" maxlength="80" required placeholder="例：大学前の定食屋さん">
 <div id="suggestions" aria-live="polite"></div>
 <div class="actions"><button type="button" id="locate">現在地を記録</button><small id="position">位置情報なし</small></div>
-<div role="status" aria-live="polite"><span id="nearbyNotice" hidden><img src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/nearby-alert.svg" width="24" height="24" style="vertical-align:middle" alt=""> 100 m以内に研究室の投稿があります</span></div>
+<div role="status" aria-live="polite"><span id="nearbyNotice" hidden><img src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/nearby-alert.svg" width="24" height="24" style="vertical-align:middle" alt=""> 100 m以内の追加先候補<span id="nearbyChoices"></span></span></div>
 <details id="adjust" hidden><summary>記録地点を微調整</summary><p>地図をタップするか、ピンをドラッグして記録地点を選んでください。</p><div id="adjustMap"></div></details>
 <label for="rating">評価</label><select id="rating"><option value="0">評価なし</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
 <label for="note">料理の感想・おすすめ（任意）</label>
@@ -35,8 +36,8 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 <label for="memory">誰かへのひとこと・思い出（任意）</label>
 <textarea id="memory" rows="3" maxlength="2000" aria-describedby="memoryHint" placeholder="例：初めてのゼミ発表のあと、同期と窓際の席で食べました。"></textarea>
 <small id="memoryHint"></small>
-<label for="scope">保存先</label><select id="scope" aria-describedby="localHelp"><option value="private">自分の日記（このブラウザーのみ）</option><option value="shared">研究室に共有</option></select>
-<small id="localHelp" hidden>端末版では日記を保存できます。研究室に共有するには、研究室用の公開URLを開いてください。</small><div id="radiusField" hidden><label for="radius">投稿の公開範囲</label><select id="radius"><option value="100">100 m</option><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="5000">5 km</option><option value="all">無制限</option></select></div>
+
+<small id="localHelp" hidden>端末版では日記を保存できます。グループに共有するには、グループ用の公開URLを開いてください。</small><div id="radiusField" hidden><label for="radius">投稿の公開範囲</label><select id="radius"><option value="100">100 m</option><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="5000">5 km</option><option value="all">無制限</option></select></div>
 <p><small id="hint"></small></p><p id="driveNotice" hidden><small>公開半径はOrma内での表示に適用されます。保存フォルダーを直接閲覧できる人は、写真・ひとこと・記録地点・投稿者のメールアドレスも確認できます。</small></p><button class="primary" id="save">日記に保存</button></form></section>
 <section id="list" hidden><h2 id="heading"></h2><p id="detail"></p><div id="ownControls" hidden><label for="ownSource">保存先</label><select id="ownSource"><option value="all">すべて</option><option value="private">ブラウザ</option><option value="shared">共有</option></select> <label for="ownSort">並べ替え</label><select id="ownSort"><option value="new">保存日の新しい順</option><option value="old">保存日の古い順</option><option value="private">ブラウザを先に</option><option value="shared">共有を先に</option></select><small id="ownStatus" role="status"></small></div><div id="searchControls" hidden><label for="searchRadius">現在地から探す半径</label><select id="searchRadius"></select> <button id="refresh" hidden>現在地から読み込む</button> <button id="anywhere" hidden>位置情報を使わずに見る</button></div><details id="overview"><summary>投稿の地図</summary><button type="button" id="myLocation">現在地を表示</button><p id="mapHint" role="status"></p><div id="placeMap" aria-label="投稿がある場所の地図" hidden></div></details><div id="cards"></div><p id="empty" hidden></p></section>
 <footer id="mode"></footer></main>
@@ -65,7 +66,9 @@ function setCategory(kind){
  document.querySelector('label[for=note]').textContent=place?'場所・イベントの内容や感想（任意）':'料理の感想・おすすめ（任意）';
  el('note').placeholder=place?'例：ポスター発表で、実験の進め方について相談できた。':'例：唐揚げは衣が薄くてサクサク。初めてなら日替わり定食がおすすめ。';
 }
+let nearbyTarget=false;
 function detach(){
+ nearbyTarget=false;
  target=null;el('title').readOnly=false;el('detach').hidden=true;el('formHeading').textContent='新しい記録';
 }
 el('detach').onclick=detach;
@@ -88,7 +91,7 @@ function appendTo(row){
  setCategory(row.category || 'food');navigate('write');target=row.groupId;
  el('formHeading').textContent='記録を追加';el('detach').hidden=false;
  el('title').value=row.title;el('title').readOnly=true;
- el('scope').value=shared?'shared':'private';scope();el('note').focus();
+ el('scope').checked=shared;scope();el('note').focus();
 }
 function call(name,...args){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));}
 function gps(){return new Promise((resolve,reject)=>{
@@ -287,8 +290,8 @@ function sharingControl(row){
    if(!shared && row.memory && !row.point){
      el('message').textContent='ひとことを共有するには「編集」で記録地点を設定してください。';return;
    }
-   const prompt=shared?'このブラウザに保存し、研究室への共有を取り下げますか？':
-     '「'+row.title+'」を'+radius.selectedOptions[0].textContent+'の範囲で研究室に共有しますか？ 保存フォルダーを直接閲覧できる人は記録地点やひとことも確認できます。';
+   const prompt=shared?'このブラウザに保存し、グループへの共有を取り下げますか？':
+     '「'+row.title+'」を'+radius.selectedOptions[0].textContent+'の範囲でグループに共有しますか？ 保存フォルダーを直接閲覧できる人は記録地点やひとことも確認できます。';
    if(!confirm(prompt))return;
    sharingChanges.add(token);toggle.disabled=true;
    try{
@@ -389,8 +392,8 @@ function navigate(tab){
  el('cards').replaceChildren();el('empty').hidden=true;el('refresh').hidden=next!=='near'||!connected;
  el('searchControls').hidden=el('refresh').hidden;
  el('anywhere').hidden=el('searchRadius').value!=='all';
- el('heading').textContent=tab==='map'?'地図で探す':next==='near'?'研究室の投稿':'自分の日記';
- el('detail').textContent=next==='near'?(connected?'選んだ半径内にあり、公開範囲に入っている投稿を表示します。':'研究室の共有版で利用できます。'):'このブラウザーに保存した記録です。';
+ el('heading').textContent=tab==='map'?'地図で探す':next==='near'?'グループの投稿':'自分の日記';
+ el('detail').textContent=next==='near'?(connected?'選んだ半径内にあり、公開範囲に入っている投稿を表示します。':'グループの共有版で利用できます。'):'このブラウザーに保存した記録です。';
  el('ownControls').hidden=next!=='mine';
  document.querySelector('.categories').hidden=next==='mine';
  if(next==='mine'){
@@ -444,7 +447,18 @@ async function checkNearby(here,version,request){
  if(!connected)return;
  try{
    const rows=await call('placeIndex',here,100,'all');
-   if(sequence===version && request===nearbyRequest && page==='write')el('nearbyNotice').hidden=!rows.length;
+   if(sequence!==version || request!==nearbyRequest || page!=='write' || editing)return;
+   const choices=el('nearbyChoices');
+   choices.replaceChildren();
+   for(const entries of groupRows(rows).values()){
+     const row=entries[0];
+     choices.append(button(row.title,()=>{
+       setCategory(row.category);
+       selectTarget(row);
+       nearbyTarget=true;
+     }));
+   }
+   el('nearbyNotice').hidden=!choices.childElementCount;
  }catch(e){
    if(sequence===version && request===nearbyRequest)el('position').textContent+='（近くの投稿を確認できませんでした）';
  }
@@ -455,11 +469,11 @@ el('locate').onclick=async()=>{const request=++nearbyRequest;el('nearbyNotice').
 let preview='';
 el('pickPhoto').onclick=()=>el('photo').click();
 el('photo').onchange=()=>{if(preview)URL.revokeObjectURL(preview);const file=el('photo').files[0];preview=file?URL.createObjectURL(file):'';const src=preview || keptPhoto;el('thumb').hidden=!src;el('removePhoto').hidden=!src;if(src)el('thumb').src=src;};
-function scope(){const shared=el('scope').value==='shared';el('driveNotice').hidden=!shared;el('memoryHint').textContent=shared?'記録地点から100 m以内にいるこのOrmaの利用者が開けます。読むだけでも参加できます。':'自分の日記に保存すると、このひとことも自分だけが読めます。';el('radiusField').hidden=!shared;el('save').textContent=editing?'変更を保存':shared?'研究室に共有':'日記に保存';el('hint').textContent=shared?(el('radius').value==='all'?'場所を問わず、このOrmaの利用者全員が閲覧できます。':'選んだ半径内にいるこのOrmaの利用者が閲覧できます。'):'写真・場所・本文をこのブラウザーに保存します。';}
-el('radius').onchange=scope;el('scope').onchange=()=>{detach();scope();suggest();};el('scope').options[1].disabled=!connected;scope();
-el('mode').textContent=connected?'研究室共有版 · Google ドライブ連携':'端末版 · 研究室での共有には Google ドライブ連携版を使用します。';
+function scope(){const shared=el('scope').checked;el('scopeText').textContent=shared?'グループに共有する':'グループに共有しない';el('driveNotice').hidden=!shared;el('memoryHint').textContent=shared?'記録地点から100 m以内にいるこのOrmaの利用者が開けます。読むだけでも参加できます。':'自分の日記に保存すると、このひとことも自分だけが読めます。';el('radiusField').hidden=!shared;el('save').textContent=editing?'変更を保存':shared?'グループに共有':'日記に保存';el('hint').textContent=shared?(el('radius').value==='all'?'場所を問わず、このOrmaの利用者全員が閲覧できます。':'選んだ半径内にいるこのOrmaの利用者が閲覧できます。'):'写真・場所・本文をこのブラウザーに保存します。';}
+el('radius').onchange=scope;el('scope').onchange=()=>{if(!nearbyTarget)detach();scope();suggest();};el('scope').disabled=!connected;scope();
+el('mode').textContent=connected?'グループ共有版 · Google ドライブ連携':'端末版 · グループでの共有には Google ドライブ連携版を使用します。';
 el('form').onsubmit=async e=>{e.preventDefault();if(el('save').disabled)return;
- const shared=el('scope').value==='shared';el('save').disabled=true;el('message').textContent='保存中…';
+ const shared=el('scope').checked;el('save').disabled=true;el('message').textContent='保存中…';
  try{const row={category,id:editing?.id || crypto.randomUUID(),groupId:target || crypto.randomUUID(),title:el('title').value.trim(),note:el('note').value,memory:el('memory').value.trim(),rating:Number(el('rating').value),time:Date.now(),postedAt:el('postedAt').value ? new Date(el('postedAt').value).getTime() : null,point,photo:''};
  if(!row.title)throw Error('タイトルを入力してください。');if(shared)row.radius=el('radius').value==='all'?'all':Number(el('radius').value);if(shared&&(row.memory || row.radius!=='all')&&!row.point)throw Error('共有するには、お店で「現在地を記録」を押してください。');
  row.photo=el('photo').files[0]?await picture(el('photo').files[0]):keptPhoto;
@@ -477,7 +491,7 @@ el('form').onsubmit=async e=>{e.preventDefault();if(el('save').disabled)return;
    localStorage.setItem(key,JSON.stringify(rows));
  }
  candidateCache=null;resetForm();el('ownSource').value='all';navigate('mine');
- el('message').textContent=wasEditing?'変更を保存しました。':shared?'研究室に共有しました。':'日記に保存しました。';
+ el('message').textContent=wasEditing?'変更を保存しました。':shared?'グループに共有しました。':'日記に保存しました。';
  }catch(err){el('message').textContent=err.name==='QuotaExceededError'?'保存容量が不足しています。写真を外して保存してください。':err.message;}finally{el('save').disabled=false;}};
 el('removePhoto').onclick=()=>{keptPhoto='';el('photo').value='';el('photo').onchange();};
 let dateModified=false;
@@ -492,7 +506,7 @@ newDate();
 el('postedAt').oninput=()=>{dateModified=true;};
 el('clearDate').onclick=()=>{dateModified=true;setDate(null);};
 function resetForm(){
- editing=null;keptPhoto='';point=null;resetAdjust();detach();el('scope').disabled=false;
+ editing=null;keptPhoto='';point=null;resetAdjust();detach();el('scope').disabled=!connected;
  el('form').reset();newDate();el('photo').onchange();el('position').textContent='位置情報なし';
  document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=false);scope();
 }
@@ -504,7 +518,7 @@ function editEntry(row){
  setDate(row.postedAt===undefined?row.time:row.postedAt);
  keptPhoto=row.photo;el('photo').onchange();point=row.point || null;resetAdjust();
  el('position').textContent=point?'記録地点を保持しています':'位置情報なし';
- el('scope').value=shared?'shared':'private';el('scope').disabled=true;
+ el('scope').checked=shared;el('scope').disabled=true;
  if(shared)el('radius').value=String(row.radius);
  document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=true);
  scope();el('save').textContent='変更を保存';el('title').focus();
@@ -519,6 +533,11 @@ async function deleteEntry(row){
    if(page===current){navigate(current);el('message').textContent='投稿を削除しました。';}
  }catch(e){el('message').textContent=e.message;}
 }
+function selectTarget(row){
+ target=row.groupId;el('title').value=row.title;el('title').readOnly=true;
+ el('detach').hidden=false;el('formHeading').textContent='記録を追加';
+ el('suggestions').replaceChildren();suggestionVersion++;
+}
 function suggest(){
  const version=++suggestionVersion;
  clearTimeout(suggestionTimer);
@@ -528,7 +547,7 @@ function suggest(){
  suggestionTimer=setTimeout(async()=>{
    try{
      let rows;
-     if(el('scope').value==='private')rows=diary();
+     if(!el('scope').checked)rows=diary();
      else{
        const cacheKey=JSON.stringify([category,point]);
        if(candidateCache?.key!==cacheKey)candidateCache={key:cacheKey,rows:call('placeIndex',point,'all',category)};
@@ -539,10 +558,7 @@ function suggest(){
      for(const entries of groupRows(matching).values()){
        const row=entries[0];
        const label=row.title+'（'+entries.length+'件・最終 '+new Date(row.time).toLocaleDateString('ja-JP')+'）に追加';
-       area.append(button(label,()=>{
-         target=row.groupId;el('title').value=row.title;el('title').readOnly=true;
-         el('detach').hidden=false;el('formHeading').textContent='記録を追加';area.replaceChildren();
-       }));
+       area.append(button(label,()=>selectTarget(row)));
      }
    }catch(e){if(version===suggestionVersion){candidateCache=null;area.textContent='候補を読み込めませんでした。'+e.message;}}
  },300);
