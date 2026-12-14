@@ -64,3 +64,5 @@ Google の設定資料: [ウェブアプリ](https://developers.google.com/apps-
 ## アイコンを更新する
 
 左上の足跡の輪は `orma-icon-editable.svg`、地図ピン・タブ・ブックマークは `map_pin_green_single.svg` を編集し、同じファイル名で `main` にコミットします。Deploy Orma がSVGを画面に埋め込み、ピンから正方形のPNGを生成して `orma-icons` ブランチに保存し、公開版を更新します。既存のブックマークの表示はブラウザのキャッシュにより遅れて更新される場合があります。
+
+「現在地を記録」で100 m以内に閲覧可能な研究室の投稿があると「！」が表示されます。通知のアイコンは `nearby-alert.svg` です。`background` が背景、`stroke` が棒、`dot` が点です。このSVGも `main` で編集すると自動反映されます。

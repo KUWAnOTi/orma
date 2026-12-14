@@ -14,7 +14,7 @@ base = "https://raw.githubusercontent.com/KUWAnOTi/orma/"
 
 html_path = Path("index.html")
 html = html_path.read_text(encoding="utf-8")
-for svg in (logo, pin):
+for svg in (logo, pin, Path("nearby-alert.svg")):
     url = base + "main/" + svg.name
     if url not in html:
         raise ValueError(f"Missing icon reference: {svg.name}")

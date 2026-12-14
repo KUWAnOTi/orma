@@ -9,6 +9,7 @@ on:
       - index.html
       - orma-icon-editable.svg
       - map_pin_green_single.svg
+      - nearby-alert.svg
       - scripts/build_icons.py
       - .github/workflows/deploy-orma.yml
 

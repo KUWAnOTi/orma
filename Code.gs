@@ -162,7 +162,7 @@ function placeIndex(point,radius,category,mine=false) {
     for (const file of batch.files || []) {
       if (!/^post-[a-f0-9-]+\.json$/i.test(file.name)) continue;
       const row=indexedPost_(file);
-      if (row.category!==category && !(mine && category==='all')) continue;
+      if (category!=='all' && row.category!==category) continue;
       if (mine ? row.owner!==owner : !visibility_(row,point,radius).visible) continue;
       const summary={id:row.id,title:row.title,category:row.category,groupId:row.groupId,time:row.time};
       if (point_(row.point)) summary.mapPoint=mine ? row.point : approximatePoint_(row.point);
