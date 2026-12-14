@@ -7,9 +7,13 @@ on:
     paths:
       - Code.gs
       - index.html
+      - orma-icon-editable.svg
+      - map_pin_green_single.svg
+      - scripts/build_icons.py
+      - .github/workflows/deploy-orma.yml
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: orma-production
@@ -24,6 +28,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: orma-icons
+          path: generated-icons
+      - name: Build icons and pin the public favicon URL
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/icon-tools"
+          "$RUNNER_TEMP/icon-tools/bin/pip" install resvg-py==0.5.0 Pillow==12.2.0
+          "$RUNNER_TEMP/icon-tools/bin/python" scripts/build_icons.py generated-icons/orma-pin-icon.png
+          if ! git -C generated-icons diff --quiet -- orma-pin-icon.png; then
+            git -C generated-icons config user.name "github-actions[bot]"
+            git -C generated-icons config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C generated-icons add orma-pin-icon.png
+            git -C generated-icons commit -m "Build favicon from ${GITHUB_SHA:0:7}"
+            git -C generated-icons push origin HEAD:orma-icons
+          fi
+          icon_rev=$(git -C generated-icons rev-parse HEAD)
+          sed -i "s|/orma-icons/orma-pin-icon.png|/$icon_rev/orma-pin-icon.png|g" index.html Code.gs
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
