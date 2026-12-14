@@ -12,10 +12,11 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 #overview{margin-top:16px}#mapHint{margin:6px 0;color:#53655a}#placeMap{height:clamp(300px,52vh,540px);border-radius:12px;isolation:isolate}.leaflet-popup-content button{display:block;margin:4px 0}
 :root{--wordmark-gap:0px} /* 「rma」の左右位置。小さいほどロゴに近づく */
 #adjustMap{height:270px;border-radius:10px}
+[hidden]{display:none!important}.source-label{display:inline-block;border-radius:5px;padding:1px 7px;background:#e6eee6;font-size:.8em;margin-left:8px}
 </style></head>
 <body><header><b role="img" aria-label="Orma"><img alt="" src="data:image/png;base64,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"><span>rma</span></b><small>研究室のフィールドノート</small></header><main>
 <h1>今日のあしあと</h1><p>お店や訪れた場所に、ひとことを残す。</p>
-<nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">記録する</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">地図で探す</button><button data-page="diary">自分の日記</button><button data-page="near">研究室の投稿</button><button data-page="mine" id="mineTab" hidden>自分の共有投稿</button></nav>
+<nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">記録する</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">地図で探す</button><button data-page="mine">自分の投稿</button><button data-page="near">研究室の投稿</button></nav>
 <p role="status" id="message"></p>
 <div class="categories" role="group" aria-label="記録の種類"><button type="button" data-kind="food" aria-pressed="true">飲食店</button><button type="button" data-kind="place" aria-pressed="false">場所・イベント</button></div>
 <section class="panel" id="write"><h2 id="formHeading">新しい記録</h2><button id="detach" type="button" hidden>追加先を解除</button><form id="form">
@@ -35,7 +36,7 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 <label for="scope">保存先</label><select id="scope" aria-describedby="localHelp"><option value="private">自分の日記（このブラウザーのみ）</option><option value="shared">研究室に共有</option></select>
 <small id="localHelp" hidden>端末版では日記を保存できます。研究室に共有するには、研究室用の公開URLを開いてください。</small><div id="radiusField" hidden><label for="radius">投稿の公開範囲</label><select id="radius"><option value="100">100 m</option><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="5000">5 km</option><option value="all">無制限</option></select></div>
 <p><small id="hint"></small></p><p id="driveNotice" hidden><small>公開半径はOrma内での表示に適用されます。保存フォルダーを直接閲覧できる人は、写真・ひとこと・記録地点・投稿者のメールアドレスも確認できます。</small></p><button class="primary" id="save">日記に保存</button></form></section>
-<section id="list" hidden><h2 id="heading"></h2><p id="detail"></p><div id="searchControls" hidden><label for="searchRadius">現在地から探す半径</label><select id="searchRadius"></select> <button id="refresh" hidden>現在地から読み込む</button> <button id="anywhere" hidden>位置情報を使わずに見る</button></div><details id="overview"><summary>投稿の地図</summary><button type="button" id="myLocation">現在地を表示</button><p id="mapHint" role="status"></p><div id="placeMap" aria-label="投稿がある場所の地図" hidden></div></details><div id="cards"></div><p id="empty" hidden></p></section>
+<section id="list" hidden><h2 id="heading"></h2><p id="detail"></p><div id="ownControls" hidden><label for="ownSource">保存先</label><select id="ownSource"><option value="all">すべて</option><option value="private">ブラウザ</option><option value="shared">共有</option></select> <label for="ownSort">並べ替え</label><select id="ownSort"><option value="new">保存日の新しい順</option><option value="old">保存日の古い順</option><option value="private">ブラウザを先に</option><option value="shared">共有を先に</option></select><small id="ownStatus" role="status"></small></div><div id="searchControls" hidden><label for="searchRadius">現在地から探す半径</label><select id="searchRadius"></select> <button id="refresh" hidden>現在地から読み込む</button> <button id="anywhere" hidden>位置情報を使わずに見る</button></div><details id="overview"><summary>投稿の地図</summary><button type="button" id="myLocation">現在地を表示</button><p id="mapHint" role="status"></p><div id="placeMap" aria-label="投稿がある場所の地図" hidden></div></details><div id="cards"></div><p id="empty" hidden></p></section>
 <footer id="mode"></footer></main>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
@@ -45,7 +46,7 @@ const key='yorimichi.diary.v1';
 let point=null,page='write',sequence=0;
 let editing=null, keptPhoto='', useGps=false, listRadius='all';
 let suggestionVersion=0, suggestionTimer, candidateCache=null;
-el('mineTab').hidden=!connected;
+
 el('localHelp').hidden=connected;
 function button(label,action){
  const item=document.createElement('button');
@@ -78,7 +79,7 @@ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
  suggest();
 });
 function appendTo(row){
- const shared=page!=='diary';
+ const shared=page==='near' || row.source==='shared';
  if((el('note').value || el('memory').value || el('photo').files.length) &&
     !confirm('入力中の記録を閉じて、この場所に新しい記録を追加しますか？'))return;
  keptPhoto='';el('form').reset();newDate();el('photo').onchange();point=null;resetAdjust();el('position').textContent='位置情報なし';
@@ -183,19 +184,52 @@ el('overview').ontoggle=async()=>{
  }catch{} // The location button also works without a Permissions API.
 };
 window.addEventListener('load',()=>{if(!overviewMap)drawOverview();});
+let ownRows=[];
+function showOwnRows(){
+ const filter=el('ownSource').value,order=el('ownSort').value;
+ const rows=ownRows.filter(row=>filter==='all' || row.source===filter);
+ rows.sort((a,b)=>{
+   if(order==='private' || order==='shared'){
+     const rank=Number(b.source===order)-Number(a.source===order);
+     if(rank)return rank;
+   }
+   return order==='old'?a.time-b.time:b.time-a.time;
+ });
+ showRows(rows);
+}
+el('ownSource').onchange=el('ownSort').onchange=showOwnRows;
+async function loadOwnRows(){
+ const version=sequence;
+ ownRows=[];
+ try{ownRows=diary().map(row=>({...row,source:'private'}));}
+ catch{el('message').textContent='ブラウザの投稿を読み込めませんでした。';}
+ showOwnRows();
+ if(!connected)return;
+ el('ownStatus').textContent='共有投稿を読み込み中…';
+ try{
+   const shared=await call('placeIndex',null,'all','all',true);
+   if(version!==sequence)return;
+   ownRows.push(...shared.map(row=>({...row,source:'shared'})));
+   el('ownStatus').textContent='';showOwnRows();
+ }catch(e){if(version===sequence)el('ownStatus').textContent='共有投稿を読み込めませんでした。'+e.message;}
+}
 function showRows(allRows){
  locations.clear();mapLoaded=true;
  visibleRows=allRows;
- const groups=groupRows(allRows.filter(r=>r.category===category));
- el('cards').replaceChildren();el('empty').hidden=groups.size>0;
+ const groups=page==='mine'?allRows.map(row=>[row]):groupRows(allRows.filter(r=>r.category===category));
+ el('cards').replaceChildren();el('empty').hidden=(page==='mine'?groups.length:groups.size)>0;
  el('empty').textContent='条件に合う記録はまだありません。';
  for(const entries of groups.values()){
    const latest=entries[0];
    const box=document.createElement('details');box.className='thread';
    const summary=document.createElement('summary');
-   summary.textContent=latest.title+'（'+entries.length+'件）';
+   summary.textContent=page==='mine'?latest.title:latest.title+'（'+entries.length+'件）';
+   if(page==='mine'){
+     const badge=document.createElement('span');badge.className='source-label';
+     badge.textContent=latest.source==='shared'?'共有':'ブラウザ';summary.append(badge);
+   }
    const date=document.createElement('small');
-   date.textContent='最終投稿 '+new Date(latest.time).toLocaleDateString('ja-JP');
+   date.textContent=(page==='mine'?'保存日 ':'最終投稿 ')+new Date(latest.time).toLocaleDateString('ja-JP');
    const body=document.createElement('div');
    let offset=0;
    const version=sequence;
@@ -207,9 +241,9 @@ function showRows(allRows){
        const location=page==='near' && useGps ? await gps() : null;
        while(offset<limit && version===sequence && box.isConnected){
          const entry=entries[offset];
-         const row=page==='diary'?entry:await call('sharedEntry',entry.id,location,listRadius,page==='mine');
+         const row=page==='diary' || entry.source==='private'?entry:await call('sharedEntry',entry.id,location,listRadius,page==='mine');
          if(version!==sequence || !box.isConnected)return;
-         body.append(entryCard(row));offset++;
+         body.append(entryCard({...row,source:entry.source}));offset++;
        }
        more.hidden=offset===entries.length;
      }catch(e){el('message').textContent=e.message;more.hidden=false;}
@@ -299,10 +333,11 @@ function navigate(tab){
  el('anywhere').hidden=el('searchRadius').value!=='all';
  el('heading').textContent=tab==='map'?'地図で探す':next==='near'?'研究室の投稿':'自分の日記';
  el('detail').textContent=next==='near'?(connected?'選んだ半径内にあり、公開範囲に入っている投稿を表示します。':'研究室の共有版で利用できます。'):'このブラウザーに保存した記録です。';
+ el('ownControls').hidden=next!=='mine';
+ document.querySelector('.categories').hidden=next==='mine';
  if(next==='mine'){
-   el('heading').textContent='自分の共有投稿';el('detail').textContent='自分が共有した記録を見返し、編集・削除できます。';
-   listRadius='all';const version=sequence;
-   call('placeIndex',null,'all',category,true).then(rows=>{if(version===sequence)showRows(rows);}).catch(e=>{if(version===sequence)el('message').textContent=e.message;});
+   el('heading').textContent='自分の投稿';el('detail').textContent='';
+   listRadius='all';el('ownStatus').textContent='';loadOwnRows();
  }
  if(next==='write')suggest();
  if(next==='diary'){try{showRows(diary());}catch{el('message').textContent='日記を読み込めません。ブラウザーの保存設定を確認してください。';}}
@@ -371,7 +406,7 @@ el('form').onsubmit=async e=>{e.preventDefault();if(el('save').disabled)return;
    }else rows.unshift(row);
    localStorage.setItem(key,JSON.stringify(rows));
  }
- candidateCache=null;resetForm();navigate(shared?'mine':'diary');
+ candidateCache=null;resetForm();el('ownSource').value='all';navigate('mine');
  el('message').textContent=wasEditing?'変更を保存しました。':shared?'研究室に共有しました。':'日記に保存しました。';
  }catch(err){el('message').textContent=err.name==='QuotaExceededError'?'保存容量が不足しています。写真を外して保存してください。':err.message;}finally{el('save').disabled=false;}};
 el('removePhoto').onclick=()=>{keptPhoto='';el('photo').value='';el('photo').onchange();};
@@ -392,7 +427,7 @@ function resetForm(){
  document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=false);scope();
 }
 function editEntry(row){
- const shared=page==='mine';
+ const shared=row.source==='shared';
  resetForm();setCategory(row.category);navigate('write');editing=row;target=row.groupId;
  el('formHeading').textContent='記録を編集';el('detach').hidden=true;el('title').value=row.title;
  el('note').value=row.note;el('memory').value=row.memory || '';el('rating').value=row.rating;
@@ -408,7 +443,7 @@ async function deleteEntry(row){
  if(!confirm('「'+row.title+'」のこの投稿を削除しますか？'))return;
  const current=page;
  try{
-   if(current==='mine')await call('changeShared',row.id,row.version,null);
+   if(row.source==='shared')await call('changeShared',row.id,row.version,null);
    else localStorage.setItem(key,JSON.stringify(diary().filter(r=>r.id!==row.id)));
    candidateCache=null;
    if(page===current){navigate(current);el('message').textContent='投稿を削除しました。';}
