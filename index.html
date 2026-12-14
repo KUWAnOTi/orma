@@ -77,7 +77,7 @@ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
  detach();setCategory(b.dataset.kind);
  if(page==='near' || page==='mine'){
    const reload=page==='near' && mapLoaded;
-   navigate(activeTab);
+   navigate(activeTab,true);
    if(reload && activeTab!=='map')loadShared(useGps);
  }
  if(page==='diary')showRows(diary());
@@ -248,9 +248,11 @@ function showRows(allRows){
        const local=page==='diary' || batch[0].source==='private';
        const result=local?{rows:batch}:await call('sharedEntries',batch.map(r=>r.id),location,listRadius,page==='mine');
        if(version!==sequence || !box.isConnected)return;
+       const addresses=[];
        for(const row of result.rows){
-         body.append(entryCard({...row,source:entries[offset].source}));offset++;
+         body.append(entryCard({...row,source:entries[offset].source},addresses));offset++;
        }
+       if(addresses.length)loadAddresses(addresses);
        if(result.error)throw Error(result.error);
        more.hidden=offset===entries.length;
      }catch(e){if(version===sequence && box.isConnected){el('message').textContent=e.message;more.hidden=false;}}
@@ -349,13 +351,26 @@ function entryMap(point,approximate){
  });
  return map;
 }
-function entryCard(r){
+async function loadAddresses(items){
+ try{
+   const labels=await call('placeAddresses',items.map(item=>item.point));
+   items.forEach(({label},i)=>{label.textContent=labels[i]?'住所（周辺） '+labels[i]:'住所を取得できませんでした';});
+ }catch{
+   for(const {label} of items)label.textContent='住所を取得できませんでした';
+ }
+}
+function entryCard(r,addresses){
  const card=document.createElement('article');
  const add=(tag,value)=>{const item=document.createElement(tag);item.textContent=value;card.append(item);return item;};
  if(r.photo){const img=add('img','');img.src=r.photo;img.alt=r.title+'の写真';}
  if(r.postedAt != null)add('small',new Date(r.postedAt).toLocaleString('ja-JP',{dateStyle:'medium',timeStyle:'short'}));
  else if(r.postedAt===undefined)add('small',new Date(r.time).toLocaleDateString('ja-JP'));
- if(r.radius!==undefined)add('div',r.radius==='all'?'利用者全員に共有':'共有半径 '+r.radius+' m').className='muted';
+ if(r.radius!==undefined && r.source!=='private' && page!=='diary'){
+   const location=r.mapPoint || r.point;
+   const label=add('div',location && connected?'住所を読み込み中…':'住所の記録なし');
+   label.className='muted';
+   if(location && connected)addresses.push({label,point:{lat:Number(location.lat.toFixed(3)),lng:Number(location.lng.toFixed(3))}});
+ }
  if(r.point)add('small','記録地点 '+r.point.lat.toFixed(5)+', '+r.point.lng.toFixed(5));
  if(r.point || r.mapPoint)card.append(entryMap(r.point || r.mapPoint,!r.point));
  if(r.distance!==undefined)add('small','現在地から '+Math.max(100,r.distance)+' m以内');
@@ -377,7 +392,7 @@ function entryCard(r){
  return card;
 }
 let activeTab='write';
-function navigate(tab){
+function navigate(tab,keepRadius=false){
  const next=tab==='map'?(connected?'near':'diary'):tab;
  if(editing && next!=='write'){
    if(!confirm('編集を終了しますか？ 未保存の変更は破棄されます。'))return;
@@ -393,6 +408,7 @@ function navigate(tab){
  document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===tab)));
  el('cards').replaceChildren();el('empty').hidden=true;el('refresh').hidden=next!=='near'||!connected;
  el('searchControls').hidden=el('refresh').hidden;
+ if(tab==='near' && !keepRadius)el('searchRadius').value='1000';
  el('anywhere').hidden=el('searchRadius').value!=='all';
  el('heading').textContent=tab==='map'?'地図で探す':next==='near'?'グループの投稿':'自分の日記';
  el('detail').textContent=next==='near'?(connected?'選んだ半径内にあり、公開範囲に入っている投稿を表示します。':'グループの共有版で利用できます。'):'このブラウザーに保存した記録です。';
@@ -404,7 +420,7 @@ function navigate(tab){
  }
  if(next==='write')suggest();
  if(next==='diary'){try{showRows(diary());}catch{el('message').textContent='日記を読み込めません。ブラウザーの保存設定を確認してください。';}}
- if(tab==='map' && connected)loadShared(true);
+ if(connected && (tab==='map' || (tab==='near' && !keepRadius)))loadShared(true);
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
 async function loadShared(useLocation){resetOverview();const version=++sequence;visibleRows=[];el('cards').replaceChildren();el('empty').hidden=true;el('message').textContent='現在地と投稿を確認しています…';

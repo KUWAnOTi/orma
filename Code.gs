@@ -176,6 +176,32 @@ function approximatePoint_(point) {
   return {lat:Number(point.lat.toFixed(3)),lng:Number(point.lng.toFixed(3))};
 }
 
+function placeAddresses(points) {
+  member_();
+  if (!Array.isArray(points) || points.length>5 || !points.every(point_)) throw Error('地点を確認してください。');
+  const cache=CacheService.getScriptCache();
+  const geocoder=Maps.newGeocoder().setLanguage('ja');
+  return points.map(point=>{
+    const {lat,lng}=approximatePoint_(point);
+    const key='area:ja:'+lat+','+lng;
+    const cached=cache.get(key);
+    if (cached!==null)return cached;
+    try {
+      const response=geocoder.reverseGeocode(lat,lng);
+      for (const result of response.results || []) {
+        const parts=result.address_components || [];
+        const types=['administrative_area_level_1','administrative_area_level_2','locality','sublocality_level_1','sublocality_level_2'];
+        const names=types.map(type=>parts.find(part=>part.types.includes(type))?.long_name).filter(Boolean);
+        if (!names.length)continue;
+        const address=[...new Set(names)].join(parts.some(p=>p.short_name==='JP')?'':' ');
+        cache.put(key,address,21600);
+        return address;
+      }
+    } catch (_) { /* A lookup failure should not prevent reading the post. */ }
+    return '';
+  });
+}
+
 function sharedEntry(id,point,radius,mine=false) {
   const owner=member_();
   search_(point,radius);
