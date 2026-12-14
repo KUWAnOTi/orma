@@ -242,16 +242,18 @@ function showRows(allRows){
    async function loadPage(){
      more.disabled=true;
      try{
-       const limit=Math.min(offset+5,entries.length);
+       const batch=entries.slice(offset,offset+5);
        const location=page==='near' && useGps ? await gps() : null;
-       while(offset<limit && version===sequence && box.isConnected){
-         const entry=entries[offset];
-         const row=page==='diary' || entry.source==='private'?entry:await call('sharedEntry',entry.id,location,listRadius,page==='mine');
-         if(version!==sequence || !box.isConnected)return;
-         body.append(entryCard({...row,source:entry.source}));offset++;
+       if(version!==sequence || !box.isConnected)return;
+       const local=page==='diary' || batch[0].source==='private';
+       const result=local?{rows:batch}:await call('sharedEntries',batch.map(r=>r.id),location,listRadius,page==='mine');
+       if(version!==sequence || !box.isConnected)return;
+       for(const row of result.rows){
+         body.append(entryCard({...row,source:entries[offset].source}));offset++;
        }
+       if(result.error)throw Error(result.error);
        more.hidden=offset===entries.length;
-     }catch(e){el('message').textContent=e.message;more.hidden=false;}
+     }catch(e){if(version===sequence && box.isConnected){el('message').textContent=e.message;more.hidden=false;}}
      finally{more.disabled=false;}
    }
    box.append(summary,date);

@@ -129,8 +129,7 @@ function readPost_(file) {
     radius:row.radius ?? 1000,version:row.version || 0};
 }
 
-function getPost_(id) {
-  const folder = folder_();
+function getPost_(id,folder=folder_()) {
   const file = Drive.Files.get(id,{supportsAllDrives:true,fields:'id,name,parents,trashed'});
   if (file.trashed || !file.parents?.includes(folder.id) || !/^post-[a-f0-9-]+\.json$/i.test(file.name))
     throw Error('投稿が見つかりません。');
@@ -180,14 +179,34 @@ function approximatePoint_(point) {
 function sharedEntry(id,point,radius,mine=false) {
   const owner=member_();
   search_(point,radius);
-  const row=getPost_(id);
+  return visibleEntry_(getPost_(id),owner,point,radius,mine);
+}
+
+function sharedEntries(ids,point,radius,mine=false) {
+  const owner=member_();
+  search_(point,radius);
+  if (!Array.isArray(ids) || !ids.length || ids.length>5 || ids.some(id=>typeof id!=='string' || !id))
+    throw Error('読み込む投稿を確認してください。');
+  const folder=folder_();
+  const rows=[];
+  for (const id of ids) {
+    try {
+      rows.push(visibleEntry_(getPost_(id,folder),owner,point,radius,mine));
+    } catch (e) {
+      return {rows,error:e.message};
+    }
+  }
+  return {rows};
+}
+
+function visibleEntry_(row,owner,point,radius,mine) {
   if (mine && row.owner===owner) {
     delete row.owner;
     return row;
   }
   const access=visibility_(row,point,radius);
   if (mine || !access.visible) throw Error('現在の条件では閲覧できません。');
-  const result={id,title:row.title,note:row.note,rating:row.rating,photo:row.photo,radius:row.radius,time:row.time,
+  const result={id:row.id,title:row.title,note:row.note,rating:row.rating,photo:row.photo,radius:row.radius,time:row.time,
     hasMemory:Boolean(row.memory)};
   if (row.postedAt!==undefined) result.postedAt=row.postedAt;
   if (point_(row.point)) {
