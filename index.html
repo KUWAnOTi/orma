@@ -15,11 +15,19 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 #adjustMap{height:270px;border-radius:10px}
 [hidden]{display:none!important}.source-label{font-family:"M PLUS Rounded 1c","Yu Gothic",Meiryo,sans-serif;display:inline-block;border-radius:5px;padding:1px 7px;background:#e6eee6;font-size:.8em;margin-left:8px}
 .write-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}.write-head h2,.share-switch{margin:0}.share-switch{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.9rem}#scopeText{inline-size:10.5em}.share-switch input{flex:none;appearance:none;width:38px;height:22px;padding:2px;margin:0;border-radius:16px;background:#727d76;cursor:pointer}.share-switch input::before{content:"";display:block;background:white;width:16px;height:16px;border-radius:50%}.share-switch input:checked{background:#205441}.share-switch input:checked::before{transform:translateX(15px)}.share-switch input:disabled{opacity:.6}#nearbyChoices{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}#nearbyChoices button{font-size:.85rem;padding:4px 9px;overflow-wrap:anywhere}
+.google-links{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:14px}
+.google-links a,#shopDialog a{color:#216346;text-decoration:underline}
+#shopDialog{width:min(90vw,420px);box-sizing:border-box;max-height:85dvh;overflow:auto;border:none;border-radius:18px;color:inherit;background:white;padding:20px}
+#shopDialog::backdrop{background:#172d28aa}
+#shopResults button{display:block;width:100%;margin:6px 0;text-align:left;overflow-wrap:anywhere}
+#shopResults footer{font:500 14px Arial,sans-serif;color:#444;margin:12px 0}
+#shopSearch small{display:block;margin:5px 0}
 </style></head>
 <body><header><b role="img" aria-label="Orma"><img alt="" src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/orma-icon-editable.svg"><span>rma</span></b><small>グループのフィールドノート</small></header><main>
 <h1>今日のあしあと</h1><p>お店や訪れた場所に、ひとことを残す。</p>
 <nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">記録する</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">地図で探す</button><button data-page="mine">自分の投稿</button><button data-page="near">グループの投稿</button></nav>
 <p role="status" id="message"></p>
+<small id="placesWarning" role="status" hidden></small>
 <div class="categories" role="group" aria-label="記録の種類"><button type="button" data-kind="food" aria-pressed="true">飲食店</button><button type="button" data-kind="place" aria-pressed="false">場所・イベント</button></div>
 <section class="panel" id="write"><div class="write-head"><h2 id="formHeading">新しい記録</h2><label class="share-switch"><input type="checkbox" role="switch" aria-label="グループに共有" form="form" id="scope"><span id="scopeText">グループに共有しない</span></label></div><button id="detach" type="button" hidden>追加先を解除</button><form id="form">
 <label for="photo">写真</label><button type="button" id="pickPhoto">写真を選ぶ</button><input type="file" accept="image/*" id="photo" hidden><img id="thumb" alt="選んだ写真" hidden>
@@ -27,9 +35,12 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 <label for="postedAt">投稿日時（任意）</label><input type="datetime-local" id="postedAt"> <button type="button" id="clearDate">日時を入れない</button>
 <label for="title">お店の名前・日記のタイトル</label><input type="text" id="title" maxlength="80" required placeholder="例：大学前の定食屋さん">
 <div id="suggestions" aria-live="polite"></div>
+<small id="shopSelected" role="status" hidden>お店を選択しました。タイトルを入力してください。別のお店を選ぶ場合は「追加先を解除」を押してください。</small>
 <div class="actions"><button type="button" id="locate">現在地を記録</button><small id="position">位置情報なし</small></div>
 <div role="status" aria-live="polite"><span id="nearbyNotice" hidden><img src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/nearby-alert.svg" width="24" height="24" style="vertical-align:middle" alt=""> 100 m以内の追加先候補<span id="nearbyChoices"></span></span></div>
 <details id="adjust" hidden><summary>記録地点を微調整</summary><p>地図をタップするか、ピンをドラッグして記録地点を選んでください。</p><div id="adjustMap"></div></details>
+<div id="shopSearch" hidden><button id="findShop" type="button">近くのお店を探す</button>
+<small id="shopHint"></small></div>
 <label for="rating">評価</label><select id="rating"><option value="0">評価なし</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
 <label for="note">料理の感想・おすすめ（任意）</label>
 <textarea id="note" rows="3" maxlength="2000" placeholder="例：唐揚げは衣が薄くてサクサク。初めてなら日替わり定食がおすすめ。"></textarea>
@@ -41,6 +52,13 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 <p><small id="hint"></small></p><p id="driveNotice" hidden><small>公開半径はOrma内での表示に適用されます。保存フォルダーを直接閲覧できる人は、写真・ひとこと・記録地点・投稿者のメールアドレスも確認できます。</small></p><button class="primary" id="save">日記に保存</button></form></section>
 <section id="list" hidden><h2 id="heading"></h2><p id="detail"></p><div id="ownControls" hidden><label for="ownSource">保存先</label><select id="ownSource"><option value="all">すべて</option><option value="private">ブラウザ</option><option value="shared">共有</option></select> <label for="ownSort">並べ替え</label><select id="ownSort"><option value="new">保存日の新しい順</option><option value="old">保存日の古い順</option><option value="private">ブラウザを先に</option><option value="shared">共有を先に</option></select><small id="ownStatus" role="status"></small></div><div id="searchControls" hidden><label for="searchRadius">現在地から探す半径</label><select id="searchRadius"></select> <button id="refresh" hidden>現在地から読み込む</button> <button id="anywhere" hidden>位置情報を使わずに見る</button></div><details id="overview"><summary>投稿の地図</summary><button type="button" id="myLocation">現在地を表示</button><p id="mapHint" role="status"></p><div id="placeMap" aria-label="投稿がある場所の地図" hidden></div></details><div id="cards"></div><p id="empty" hidden></p></section>
 <footer id="mode"></footer></main>
+<dialog id="shopDialog" aria-labelledby="shopHeading">
+<h2 id="shopHeading">100 m以内のお店</h2>
+<p>お店を選ぶと、同じお店を選んだ人の記録とまとまります。日記のタイトルは自由に入力できます。</p>
+<div id="shopResults" role="status"></div>
+<button type="button" id="closeShop">閉じる</button>
+<p><small><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener noreferrer">Google マップ利用規約</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></small></p>
+</dialog>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 const el=id=>document.getElementById(id);
@@ -57,8 +75,54 @@ function button(label,action){
  return item;
 }
 let category='food', target=null, visibleRows=[];
+let placesEnabled=false, limitReason='', shopRequest=0;
+function updateShopSearch(){
+ el('shopSelected').hidden=!target?.startsWith('gm_') || !!editing || el('title').readOnly;
+ el('shopSearch').hidden=!placesEnabled || !point || category!=='food' || !!editing || !!target;
+ el('findShop').disabled=!!limitReason;
+ el('shopHint').textContent=limitReason?limitReason+'の検索上限に達しました。手入力で記録できます。':
+   '検索時に記録地点をGoogleに送信します。選んだお店は共有相手にもわかります。';
+}
+if(connected)call('placesStatus').then(status=>{
+ placesEnabled=status.enabled;limitReason=status.reason;
+ if(status.warning){
+   el('placesWarning').hidden=false;
+   el('placesWarning').textContent='管理者向け：今月の店舗検索は'+status.warning+'回です。4,750回で停止します。';
+ }
+ updateShopSearch();
+}).catch(()=>{ /* Search is optional. Keep the diary usable. */ });
+el('closeShop').onclick=()=>el('shopDialog').close();
+el('shopDialog').onclose=()=>{shopRequest++;el('shopResults').replaceChildren();};
+el('findShop').onclick=async()=>{
+ const request=++shopRequest, here=point, dialog=el('shopDialog'), results=el('shopResults');
+ results.textContent='近くのお店を検索中…';dialog.showModal();
+ try{
+   const data=await call('nearbyShops',here);
+   if(request!==shopRequest || !dialog.open)return;
+   if(data.reason || data.disabled){
+     limitReason=data.reason;placesEnabled=!data.disabled;updateShopSearch();
+     results.textContent=data.reason?el('shopHint').textContent:'店舗検索は停止中です。手入力で記録できます。';return;
+   }
+   results.textContent=data.shops.length?'':'近くのお店が見つかりませんでした。手入力で記録できます。';
+   for(const shop of data.shops){
+     results.append(button(shop.name,()=>{
+       if(here!==point || editing || target || category!=='food'){dialog.close();return;}
+       target='gm_'+shop.id;nearbyTarget=true;
+       el('formHeading').textContent='お店を選択済み';el('detach').hidden=false;
+       suggest();updateShopSearch();dialog.close();el('title').focus();
+     }));
+     for(const credit of shop.credits){
+       const link=document.createElement('a');link.textContent=credit.provider;
+       if(/^https:\/\//i.test(credit.providerUri)){link.href=credit.providerUri;link.target='_blank';link.rel='noopener noreferrer';}
+       results.append(link);
+     }
+   }
+   const attribution=document.createElement('footer');attribution.textContent='Google Maps';results.append(attribution);
+ }catch(e){if(request===shopRequest)results.textContent='検索できませんでした。手入力で記録できます。';}
+};
 function setCategory(kind){
  category=kind;
+ updateShopSearch();
  document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));
  const place=kind==='place';
  document.querySelector('label[for=title]').textContent=place?'場所・イベント名':'お店の名前・日記のタイトル';
@@ -70,6 +134,7 @@ let nearbyTarget=false;
 function detach(){
  nearbyTarget=false;
  target=null;el('title').readOnly=false;el('detach').hidden=true;el('formHeading').textContent='新しい記録';
+ updateShopSearch();
 }
 el('detach').onclick=detach;
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
@@ -91,6 +156,7 @@ function appendTo(row){
  setCategory(row.category || 'food');navigate('write');target=row.groupId;
  el('formHeading').textContent='記録を追加';el('detach').hidden=false;
  el('title').value=row.title;el('title').readOnly=true;
+ updateShopSearch();
  el('scope').checked=shared;scope();el('note').focus();
 }
 function call(name,...args){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));}
@@ -161,8 +227,9 @@ function drawOverview(){
    const position=[point.lat,point.lng];
    bounds.push(position);
    const popup=document.createElement('div');
-   for(const {title,box} of places){
+   for(const {title,box,groupId,approximate} of places){
      popup.append(button(title,()=>{box.open=true;box.scrollIntoView({block:'start'});box.querySelector('summary').focus();}));
+     popup.append(googleLinks(point,groupId,approximate));
    }
    placePin(position,{alt:places.map(p=>p.title).join('、')}).addTo(overviewMap).bindPopup(popup);
  }
@@ -268,7 +335,7 @@ function showRows(allRows){
      const point=located.point || located.mapPoint;
      const key=point.lat+','+point.lng;
      if(!locations.has(key))locations.set(key,{point,places:[]});
-     locations.get(key).places.push({title:latest.title,box});
+     locations.get(key).places.push({title:latest.title,box,groupId:latest.groupId,approximate:!located.point});
    }
  }
  drawOverview();
@@ -326,6 +393,19 @@ function sharingControl(row){
  });
  panel.append(toggle);return panel;
 }
+function googleLinks(point,groupId,approximate){
+ const id=groupId?.startsWith('gm_')?groupId.slice(3):'';
+ const coords=point.lat+','+point.lng;
+ const links=document.createElement('div');links.className='google-links';
+ for(const [path,param,label] of [['search','query','Googleマップで開く'],['dir','destination',approximate&&!id?'付近への経路':'ここへの経路']]){
+   const params=new URLSearchParams({api:'1',[param]:coords});
+   if(id)params.set(param+'_place_id',id);
+   const link=document.createElement('a');link.textContent=label;
+   link.href='https://www.google.com/maps/'+path+'/?'+params;
+   link.target='_blank';link.rel='noopener noreferrer';links.append(link);
+ }
+ return links;
+}
 function entryMap(point,approximate){
  const map=document.createElement('details');
  map.className='entry-map';
@@ -372,7 +452,7 @@ function entryCard(r,addresses){
    if(location && connected)addresses.push({label,point:{lat:Number(location.lat.toFixed(3)),lng:Number(location.lng.toFixed(3))}});
  }
  if(r.point)add('small','記録地点 '+r.point.lat.toFixed(5)+', '+r.point.lng.toFixed(5));
- if(r.point || r.mapPoint)card.append(entryMap(r.point || r.mapPoint,!r.point));
+ if(r.point || r.mapPoint)card.append(entryMap(r.point || r.mapPoint,!r.point),googleLinks(r.point || r.mapPoint,r.groupId,!r.point));
  if(r.distance!==undefined)add('small','現在地から '+Math.max(100,r.distance)+' m以内');
  if(r.rating)add('span','★'.repeat(r.rating)).className='stars';add('p',r.note);
  if(r.memory){
@@ -440,6 +520,7 @@ el('refresh').onclick=()=>loadShared(true);
 el('anywhere').onclick=()=>loadShared(false);
 let adjustMap=null;
 function resetAdjust(){
+ updateShopSearch();
  el('nearbyNotice').hidden=true;
  if(adjustMap){adjustMap.remove();adjustMap=null;}
  el('adjust').open=false;el('adjust').hidden=!point;
@@ -452,6 +533,7 @@ el('adjust').ontoggle=()=>{
  mapTiles(adjustMap);
  const pin=placePin([point.lat,point.lng],{draggable:true,alt:'記録地点'}).addTo(adjustMap);
  function move(latlng){
+   if(target?.startsWith('gm_') && !editing && !el('title').readOnly)detach();
    point={lat:latlng.lat,lng:latlng.wrap().lng};
    pin.setLatLng(point);
    el('position').textContent='記録地点 '+point.lat.toFixed(5)+', '+point.lng.toFixed(5);
@@ -482,7 +564,9 @@ async function checkNearby(here,version,request){
  }
 }
 el('locate').onclick=async()=>{const request=++nearbyRequest;el('nearbyNotice').hidden=true;el('locate').disabled=true;el('position').textContent='取得中…';
- try{const version=sequence;const here=await gps();if(version!==sequence)return;point=here;resetAdjust();suggest();el('position').textContent='取得済み '+point.lat.toFixed(4)+', '+point.lng.toFixed(4);checkNearby(here,version,request);}
+ try{const version=sequence;const here=await gps();if(version!==sequence)return;
+   if(target?.startsWith('gm_') && !editing && !el('title').readOnly)detach();
+   point=here;resetAdjust();suggest();el('position').textContent='取得済み '+point.lat.toFixed(4)+', '+point.lng.toFixed(4);checkNearby(here,version,request);}
  catch(e){el('position').textContent=e.message;}finally{el('locate').disabled=false;}};
 let preview='';
 el('pickPhoto').onclick=()=>el('photo').click();
@@ -553,6 +637,7 @@ async function deleteEntry(row){
 }
 function selectTarget(row){
  target=row.groupId;el('title').value=row.title;el('title').readOnly=true;
+ updateShopSearch();
  el('detach').hidden=false;el('formHeading').textContent='記録を追加';
  el('suggestions').replaceChildren();suggestionVersion++;
 }

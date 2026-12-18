@@ -23,6 +23,57 @@ function member_() {
   throw Error('このGoogleアカウントにはOrmaの利用権限がありません。');
 }
 
+// Count attempts before sending them, including failures. All users share this budget.
+function placesBudget_(reserve) {
+  const lock=LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const props=PropertiesService.getScriptProperties();
+    const day=Utilities.formatDate(new Date(),'America/Los_Angeles','yyyy-MM-dd');
+    const month=day.slice(0,7);
+    const saved=JSON.parse(props.getProperty('ORMA_PLACES_USAGE') || '{}');
+    const monthly=saved.month===month ? saved.monthly : 0;
+    const daily=saved.day===day ? saved.daily : 0;
+    if (![daily,monthly].every(n=>Number.isSafeInteger(n) && n>=0)) throw Error('検索回数を確認できません。');
+    const reason=monthly>=4750?'今月':daily>=150?'本日':'';
+    if (reserve && !reason) {
+      props.setProperty('ORMA_PLACES_USAGE',JSON.stringify({month,day,monthly:monthly+1,daily:daily+1}));
+    }
+    return {monthly,reason};
+  } finally { lock.releaseLock(); }
+}
+
+function placesStatus() {
+  const user=member_();
+  const props=PropertiesService.getScriptProperties();
+  if (!(props.getProperty('PLACES_API_KEY') || '').trim()) return {enabled:false};
+  const {monthly,reason}=placesBudget_(false);
+  const admin=(props.getProperty('PLACES_ADMIN') || '').trim().toLowerCase();
+  return {enabled:true,reason,warning:user===admin && monthly>=4000 ? monthly : 0};
+}
+
+function nearbyShops(point) {
+  member_();
+  if (!point_(point)) throw Error('記録地点を確認してください。');
+  const key=(PropertiesService.getScriptProperties().getProperty('PLACES_API_KEY') || '').trim();
+  if (!key) return {disabled:true};
+  const {reason}=placesBudget_(true);
+  if (reason) return {reason};
+  try {
+    const response=UrlFetchApp.fetch('https://places.googleapis.com/v1/places:searchNearby',{
+      method:'post',contentType:'application/json',muteHttpExceptions:true,followRedirects:false,
+      headers:{'X-Goog-Api-Key':key,'X-Goog-FieldMask':'places.id,places.displayName,places.attributions'},
+      payload:JSON.stringify({languageCode:'ja',rankPreference:'DISTANCE',maxResultCount:10,
+        includedTypes:['restaurant','cafe','bakery','bar','meal_takeaway','coffee_shop'],
+        locationRestriction:{circle:{center:{latitude:point.lat,longitude:point.lng},radius:100}}})
+    });
+    if (response.getResponseCode()!==200) throw Error();
+    const places=JSON.parse(response.getContentText()).places || [];
+    return {shops:places.filter(p=>/^[a-zA-Z0-9_-]{1,250}$/.test(p.id) && p.displayName?.text)
+      .map(p=>({id:p.id,name:p.displayName.text,credits:p.attributions || []}))};
+  } catch (_) { throw Error('お店を検索できませんでした。手入力で記録できます。'); }
+}
+
 function folder_() {
   const settings = PropertiesService.getScriptProperties();
   const id = settings.getProperty('FOLDER_ID');
@@ -63,7 +114,8 @@ function record_(p, owner) {
   if (memory.trim() && !point_(p.point)) throw Error('ひとことを共有するには現在地を記録してください。');
   const category = p.category ?? 'food';
   const groupId = p.groupId ?? Utilities.getUuid();
-  if (!['food','place'].includes(category) || typeof groupId !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(groupId)) {
+  if (!['food','place'].includes(category) || typeof groupId !== 'string' ||
+      !(/^[a-zA-Z0-9_-]{1,100}$/.test(groupId) || /^gm_[a-zA-Z0-9_-]{1,250}$/.test(groupId))) {
     throw Error('追加先を確認してください。');
   }
   return {category,groupId,title:p.title.trim(),note:p.note,memory:memory.trim(),photo:p.photo,rating:p.rating,
@@ -233,7 +285,7 @@ function visibleEntry_(row,owner,point,radius,mine) {
   const access=visibility_(row,point,radius);
   if (mine || !access.visible) throw Error('現在の条件では閲覧できません。');
   const result={id:row.id,title:row.title,note:row.note,rating:row.rating,photo:row.photo,radius:row.radius,time:row.time,
-    hasMemory:Boolean(row.memory)};
+    groupId:row.groupId,hasMemory:Boolean(row.memory)};
   if (row.postedAt!==undefined) result.postedAt=row.postedAt;
   if (point_(row.point)) {
     result.mapPoint=approximatePoint_(row.point);
