@@ -24,9 +24,9 @@ function member_() {
 }
 
 // Count attempts before sending them, including failures. All users share this budget.
-function placesBudget_(reserve) {
+function placesBudget_(reserve,user) {
   const lock=LockService.getScriptLock();
-  lock.waitLock(5000);
+  if(!lock.tryLock(5000))throw Error('処理が混み合っています。少し待ってから再試行してください。');
   try {
     const props=PropertiesService.getScriptProperties();
     const day=Utilities.formatDate(new Date(),'America/Los_Angeles','yyyy-MM-dd');
@@ -35,9 +35,15 @@ function placesBudget_(reserve) {
     const monthly=saved.month===month ? saved.monthly : 0;
     const daily=saved.day===day ? saved.daily : 0;
     if (![daily,monthly].every(n=>Number.isSafeInteger(n) && n>=0)) throw Error('検索回数を確認できません。');
-    const reason=monthly>=4750?'今月':daily>=150?'本日':'';
+    const people=saved.day===day ? saved.people || {} : {};
+    const uid='u'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,user)).slice(0,16);
+    const [count,last]=people[uid] || [0,0];
+    const now=Date.now();
+    const reason=monthly>=4750?'今月':daily>=150?'本日':count>=20?'あなたの本日':'';
+    if (reserve && !reason && now-last<3000) return {retry:true};
     if (reserve && !reason) {
-      props.setProperty('ORMA_PLACES_USAGE',JSON.stringify({month,day,monthly:monthly+1,daily:daily+1}));
+      people[uid]=[count+1,now];
+      props.setProperty('ORMA_PLACES_USAGE',JSON.stringify({month,day,monthly:monthly+1,daily:daily+1,people}));
     }
     return {monthly,reason};
   } finally { lock.releaseLock(); }
@@ -47,17 +53,20 @@ function placesStatus() {
   const user=member_();
   const props=PropertiesService.getScriptProperties();
   if (!(props.getProperty('PLACES_API_KEY') || '').trim()) return {enabled:false};
-  const {monthly,reason}=placesBudget_(false);
+  const {monthly,reason}=placesBudget_(false,user);
   const admin=(props.getProperty('PLACES_ADMIN') || '').trim().toLowerCase();
   return {enabled:true,reason,warning:user===admin && monthly>=4000 ? monthly : 0};
 }
 
 function nearbyShops(point) {
-  member_();
+  const user=member_();
   if (!point_(point)) throw Error('記録地点を確認してください。');
   const key=(PropertiesService.getScriptProperties().getProperty('PLACES_API_KEY') || '').trim();
   if (!key) return {disabled:true};
-  const {reason}=placesBudget_(true);
+  let budget;
+  try { budget=placesBudget_(true,user); } catch (_) {return {busy:true};}
+  const {reason,retry}=budget;
+  if (retry) return {retry:true};
   if (reason) return {reason};
   try {
     const response=UrlFetchApp.fetch('https://places.googleapis.com/v1/places:searchNearby',{
@@ -118,14 +127,15 @@ function record_(p, owner) {
       !(/^[a-zA-Z0-9_-]{1,100}$/.test(groupId) || /^gm_[a-zA-Z0-9_-]{1,250}$/.test(groupId))) {
     throw Error('追加先を確認してください。');
   }
-  return {category,groupId,title:p.title.trim(),note:p.note,memory:memory.trim(),photo:p.photo,rating:p.rating,
+  const placeName=typeof p.placeName==='string' ? p.placeName.trim().slice(0,80) : '';
+  return {category,groupId,placeName,title:p.title.trim(),note:p.note,memory:memory.trim(),photo:p.photo,rating:p.rating,
     point:p.point ? {lat:p.point.lat,lng:p.point.lng} : null, radius,
     postedAt:p.postedAt ?? null, owner,time:Date.now()};
 }
 
 function indexDescription_(row) {
-  const {title,groupId,category,time,point,radius,owner}=row;
-  return JSON.stringify({ormaIndex:1,title,groupId,category,time,point,radius,owner});
+  const {title,placeName,groupId,category,time,point,radius,owner}=row;
+  return JSON.stringify({ormaIndex:1,localRef:row.localRef,hasMemory:Boolean(row.memory),title,placeName,groupId,category,time,point,radius,owner});
 }
 
 function indexedPost_(file) {
@@ -146,8 +156,10 @@ function postShared(p) {
 }
 
 function createPostFile_(record,folder,name) {
-  return Drive.Files.create({name,parents:[folder.id],description:indexDescription_(record)},Utilities.newBlob(JSON.stringify(record),'application/json',name),
+  const file=Drive.Files.create({name,parents:[folder.id],description:indexDescription_(record)},Utilities.newBlob(JSON.stringify(record),'application/json',name),
     {supportsAllDrives:true,fields:'id'});
+  invalidateIndex_();
+  return file;
 }
 
 function publishDiary(p) {
@@ -156,6 +168,7 @@ function publishDiary(p) {
   if (typeof p.id!=='string' || !p.id || p.id.length>200 || !Number.isSafeInteger(p.time))
     throw Error('日記を開き直してください。');
   record.time=p.time;
+  record.localRef=p.id+'@'+(p.version || 0);
   const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify([owner,p.id,p.version || 0]));
   const name='post-'+digest.map(byte=>(byte & 255).toString(16).padStart(2,'0')).join('')+'.json';
   const folder=folder_();
@@ -200,32 +213,74 @@ function visibility_(row,point,radius) {
 }
 
 // Return lightweight summaries. The body and photograph are read only into the response for an opened record.
-function placeIndex(point,radius,category,mine=false) {
-  const owner = member_();
-  search_(point,radius);
-  const folder = folder_();
-  const query = {q:"'"+folder.id+"' in parents and trashed = false",supportsAllDrives:true,
-    includeItemsFromAllDrives:true,fields:'nextPageToken,files(id,name,description)',pageSize:100};
+function invalidateIndex_() {
+  PropertiesService.getScriptProperties().setProperty('ORMA_INDEX_VERSION',Utilities.getUuid());
+}
+
+// Only cache summaries. Ownership and radius checks run on every request.
+function postIndex_(folder) {
+  const cache=CacheService.getScriptCache();
+  const key='idx2:'+folder.id+':'+(PropertiesService.getScriptProperties().getProperty('ORMA_INDEX_VERSION') || '0');
+  try {
+    const header=cache.get(key);
+    if (header) {
+      const keys=JSON.parse(header);
+      const parts=cache.getAll(keys);
+      if (keys.every(k=>parts[k])) return keys.flatMap(k=>JSON.parse(parts[k]));
+    }
+  } catch (_) { /* Eviction or cache outage: read Drive. */ }
+  const query={q:"'"+folder.id+"' in parents and trashed = false and name contains 'post-'",
+    supportsAllDrives:true,includeItemsFromAllDrives:true,fields:'nextPageToken,files(id,name,description)',pageSize:1000};
   if (folder.driveId) Object.assign(query,{corpora:'drive',driveId:folder.driveId});
   const rows=[];
   do {
     const batch=Drive.Files.list(query);
     for (const file of batch.files || []) {
       if (!/^post-[a-f0-9-]+\.json$/i.test(file.name)) continue;
-      const row=indexedPost_(file);
-      if (category!=='all' && row.category!==category) continue;
-      if (mine ? row.owner!==owner : !visibility_(row,point,radius).visible) continue;
-      const summary={id:row.id,title:row.title,category:row.category,groupId:row.groupId,time:row.time};
-      if (point_(row.point)) summary.mapPoint=mine ? row.point : approximatePoint_(row.point);
-      rows.push(summary);
+      const indexedPost=indexedPost_(file);
+      const {id,title,placeName,category,groupId,time,point,radius,owner}=indexedPost;
+
+      rows.push({id,title,placeName,category,groupId,time,point,radius,owner,localRef:indexedPost.localRef,
+        hasMemory:indexedPost.hasMemory ?? (indexedPost.ormaIndex===1 || Boolean(indexedPost.memory))});
     }
     query.pageToken=batch.nextPageToken;
   } while(query.pageToken);
+  try {
+    const prefix=Utilities.getUuid(), keys=[];
+    for(let i=0;i<rows.length;i+=50){
+      const part=prefix+':'+i;
+      cache.put(part,JSON.stringify(rows.slice(i,i+50)),60);
+      keys.push(part);
+    }
+    if(keys.length && keys.length<=100)cache.put(key,JSON.stringify(keys),45);
+  } catch (_) { /* Caching is optional. */ }
+  return rows;
+}
+
+function placeIndex(point,radius,category,mine=false) {
+  const owner=member_();
+  search_(point,radius);
+  const rows=[];
+  for(const row of postIndex_(folder_())){
+    if(category!=='all' && row.category!==category)continue;
+    if(mine ? row.owner!==owner : !visibility_(row,point,radius).visible)continue;
+    const summary={id:row.id,title:row.title,placeName:row.placeName || '',category:row.category,groupId:row.groupId,time:row.time};
+    if(mine && row.localRef)summary.localRef=row.localRef;
+    if(point_(row.point))summary.mapPoint=mine?row.point:approximatePoint_(row.point,row.hasMemory);
+    rows.push(summary);
+  }
   return rows.sort((a,b)=>b.time-a.time);
 }
 
-function approximatePoint_(point) {
-  return {lat:Number(point.lat.toFixed(3)),lng:Number(point.lng.toFixed(3))};
+function approximatePoint_(point,hidden=true) {
+  if(!hidden)return {lat:Number(point.lat.toFixed(3)),lng:Number(point.lng.toFixed(3))};
+  // A displayed pin must never itself qualify for a 100 m unlock.
+  const pin={lat:Math.round(point.lat*250)/250,lng:Math.round(point.lng*250)/250};
+  if(distance_(point,pin)<125){
+    const north=(pin.lat>point.lat && pin.lat<90) || pin.lat===-90;
+    pin.lat+=north ? .002 : -.002;
+  }
+  return {lat:Number(pin.lat.toFixed(4)),lng:pin.lng};
 }
 
 function placeAddresses(points) {
@@ -234,7 +289,7 @@ function placeAddresses(points) {
   const cache=CacheService.getScriptCache();
   const geocoder=Maps.newGeocoder().setLanguage('ja');
   return points.map(point=>{
-    const {lat,lng}=approximatePoint_(point);
+    const {lat,lng}=approximatePoint_(point,false);
     const key='area:ja:'+lat+','+lng;
     const cached=cache.get(key);
     if (cached!==null)return cached;
@@ -271,7 +326,7 @@ function sharedEntries(ids,point,radius,mine=false) {
     try {
       rows.push(visibleEntry_(getPost_(id,folder),owner,point,radius,mine));
     } catch (e) {
-      return {rows,error:e.message};
+      rows.push(null); // Preserve batch positions when an entry disappears or access changes.
     }
   }
   return {rows};
@@ -285,16 +340,28 @@ function visibleEntry_(row,owner,point,radius,mine) {
   const access=visibility_(row,point,radius);
   if (mine || !access.visible) throw Error('現在の条件では閲覧できません。');
   const result={id:row.id,title:row.title,note:row.note,rating:row.rating,photo:row.photo,radius:row.radius,time:row.time,
-    groupId:row.groupId,hasMemory:Boolean(row.memory)};
+    placeName:row.placeName || '',groupId:row.groupId,hasMemory:Boolean(row.memory)};
   if (row.postedAt!==undefined) result.postedAt=row.postedAt;
   if (point_(row.point)) {
-    result.mapPoint=approximatePoint_(row.point);
+    result.mapPoint=approximatePoint_(row.point,Boolean(row.memory));
   }
   if (access.meters!==null) {
     result.distance=Math.ceil(access.meters/100)*100;
-    if (access.meters<=100 && row.memory) result.memory=row.memory;
+
   }
   return result;
+}
+
+// Opening a message always rechecks current position and the latest version on Drive.
+function openMemory(id,point,radius) {
+  member_();
+  search_(point,radius);
+  if (!point_(point)) throw Error('現在地が必要です。');
+  const row=getPost_(id);
+  const access=visibility_(row,point,radius);
+  if (!access.visible || access.meters===null || access.meters>100 || !row.memory)
+    throw Error('記録地点の100 m以内で開けます。');
+  return row.memory;
 }
 
 function changeShared(id,version,changes) {
@@ -302,6 +369,10 @@ function changeShared(id,version,changes) {
   const lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    if(changes===null){
+      const file=Drive.Files.get(id,{supportsAllDrives:true,fields:'trashed'});
+      if(file.trashed)return;
+    }
     const row=getPost_(id);
     if (row.owner!==owner) throw Error('自分の投稿だけ変更できます。');
     if (row.version!==version) throw Error('投稿が更新されています。一覧から開き直してください。');
@@ -310,9 +381,11 @@ function changeShared(id,version,changes) {
     } else {
       const updated=record_({...changes,category:row.category,groupId:row.groupId},owner);
       updated.time=row.time;
+      if(row.localRef)updated.localRef=row.localRef;
       updated.version=version+1;
       const blob=Utilities.newBlob(JSON.stringify(updated),'application/json');
       Drive.Files.update({description:indexDescription_(updated)},id,blob,{supportsAllDrives:true,fields:'id'});
     }
+    invalidateIndex_();
   } finally {lock.releaseLock();}
 }

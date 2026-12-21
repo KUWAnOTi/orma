@@ -54,6 +54,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test Orma before publishing
+        run: |
+          node scripts/test_places.cjs
+          node scripts/test_records.cjs
+          npm install --prefix "$RUNNER_TEMP/orma-ui" --ignore-scripts playwright-core@1.66.0
+          NODE_PATH="$RUNNER_TEMP/orma-ui/node_modules" node scripts/test_diary.cjs
       - name: Install clasp
         run: npm install --global @google/clasp@3.4.1
       - name: Update existing web app

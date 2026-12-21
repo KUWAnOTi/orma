@@ -3,17 +3,19 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 let day = '2026-01-01', calls = 0, locked = false;
-const user = 'test@example.org';
-const props = { MEMBERS: user, PLACES_ADMIN: user };
+let user = 'test@example.org', now=10000;
+const props = { ALLOWED_DOMAINS:'example.org', MEMBERS: user, PLACES_ADMIN: user };
 const context = vm.createContext({
   Session: {getActiveUser:()=>({getEmail:()=>user})},
-  Utilities: {formatDate:()=>day},
+  Date:class extends Date {static now(){return now;}},
+  Utilities: {formatDate:()=>day,DigestAlgorithm:{SHA_256:1},computeDigest:(_,input)=>input,
+    base64EncodeWebSafe:id=>Buffer.from(id).toString('base64url')},
   PropertiesService: {getScriptProperties:()=>({
     getProperty:key=>props[key],
     setProperty:(key,value)=>{assert(locked);props[key]=value;}
   })},
   LockService: {getScriptLock:()=>({
-    waitLock:()=>{assert(!locked);locked=true;},
+    tryLock:()=>{assert(!locked);locked=true;return true;},
     releaseLock:()=>{locked=false;}
   })},
   UrlFetchApp: {fetch:(url,options)=>{
@@ -30,7 +32,16 @@ assert(search().disabled);
 assert.equal(calls,0);
 props.PLACES_API_KEY='mock';
 assert.throws(()=>context.nearbyShops({lat:91,lng:0}));
-for(let i=0;i<150;i++)assert.equal(search().shops[0].id,'ChIJ_example');
+assert.equal(search().shops[0].id,'ChIJ_example');
+assert(search().retry);
+for(let i=1;i<20;i++){now+=3000;search();}
+assert.equal(search().reason,'あなたの本日');
+assert.equal(calls,20);
+for(let i=20;i<150;i++){
+  user=i+'@example.org';
+  assert.equal(search().shops[0].id,'ChIJ_example');
+}
+user=props.PLACES_ADMIN;
 assert.equal(search().reason,'本日');
 assert.equal(calls,150);
 day='2026-01-02';
