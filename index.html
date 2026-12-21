@@ -35,11 +35,11 @@ header small{color:#f0f3e9}
 </style></head>
 <body><header><b role="img" aria-label="Orma"><img alt="" src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/orma-icon-editable.svg"><span>rma</span></b><small>ゆるい内輪のSNS</small></header><main>
 <h1>今日のあしあと</h1><p>だれかの昨日が、今日の寄り道に。</p>
-<nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">記録する</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">まっぷ</button><button data-page="mine">自分の日記</button><button data-page="near">だれかの足跡</button></nav>
+<nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">書き残す</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">地図</button><button data-page="mine">自分の日記</button><button data-page="near">だれかの足跡</button></nav>
 <p role="status" id="message"></p>
 <small id="draftStatus" role="status"></small>
 <small id="placesWarning" role="status" hidden></small>
-<div class="categories" role="group" aria-label="記録の種類"><button type="button" data-kind="food" aria-pressed="true">飲食店</button><button type="button" data-kind="place" aria-pressed="false">場所・イベント</button></div>
+<div class="categories" role="group" aria-label="記録の種類"><button type="button" data-kind="food" aria-pressed="true">ごはん</button><button type="button" data-kind="place" aria-pressed="false">場所・イベント</button></div>
 <section class="panel" id="write"><div class="write-head"><h2 id="formHeading">新しいあしあと</h2><label class="share-switch"><input type="checkbox" role="switch" aria-label="だれかと共有" form="form" id="scope"><span id="scopeText">だれかと共有しない</span></label></div><button id="detach" type="button" hidden>追加先を解除</button><form id="form">
 <label for="photo">写真</label><button type="button" id="pickPhoto">写真を選ぶ</button><input type="file" accept="image/*" id="photo" hidden><img id="thumb" alt="選んだ写真" hidden>
 <button type="button" id="removePhoto" hidden>写真を外す</button>
@@ -596,7 +596,7 @@ function navigate(tab,keepRadius=false){
  el('searchControls').hidden=el('refresh').hidden;
  if(tab==='near' && !keepRadius)el('searchRadius').value='1000';
  el('anywhere').hidden=el('searchRadius').value!=='all';
- el('heading').textContent=tab==='map'?'まっぷ':next==='near'?'だれかの足跡':'自分の日記';
+ el('heading').textContent=tab==='map'?'地図':next==='near'?'だれかの足跡':'自分の日記';
  el('detail').textContent=next==='near'?(connected?'選んだ半径内にあり、公開範囲に入っている投稿を表示します。':'だれかの足跡は共有版で見られます。'):'このブラウザーに保存した記録です。';
  el('ownControls').hidden=next!=='mine';
  document.querySelector('.categories').hidden=next==='mine';
