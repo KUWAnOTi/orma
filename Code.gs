@@ -120,7 +120,7 @@ function record_(p, owner) {
       (p.photo && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p.photo))) throw Error('投稿内容を確認してください。');
   const memory = p.memory === undefined ? '' : p.memory;
   if (typeof memory !== 'string' || memory.length > 2000) throw Error('ひとことは2000文字以内で入力してください。');
-  if (memory.trim() && !point_(p.point)) throw Error('ひとことを共有するには現在地を記録してください。');
+  if (memory.trim() && !point_(p.point)) throw Error('ひとことを共有するには「現在地を残す」を押してください。');
   const category = p.category ?? 'food';
   const groupId = p.groupId ?? Utilities.getUuid();
   if (!['food','place'].includes(category) || typeof groupId !== 'string' ||
@@ -374,7 +374,7 @@ function changeShared(id,version,changes) {
       if(file.trashed)return;
     }
     const row=getPost_(id);
-    if (row.owner!==owner) throw Error('自分の投稿だけ変更できます。');
+    if (row.owner!==owner) throw Error('自分の日記だけ変更できます。');
     if (row.version!==version) throw Error('投稿が更新されています。一覧から開き直してください。');
     if (changes===null) {
       Drive.Files.update({trashed:true},id,null,{supportsAllDrives:true,fields:'id'});

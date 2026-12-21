@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orma</title><link rel="icon" type="image/png" href="https://raw.githubusercontent.com/KUWAnOTi/orma/orma-icons/orma-pin-icon.png"><link rel="apple-touch-icon" href="https://raw.githubusercontent.com/KUWAnOTi/orma/orma-icons/orma-pin-icon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&amp;family=Zen+Maru+Gothic:wght@500&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&amp;family=Noto+Sans+JP:wght@500&amp;family=Zen+Maru+Gothic:wght@500&amp;display=swap">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f5ef;color:#203c32;font:16px/1.65 "M PLUS Rounded 1c","Yu Gothic",Meiryo,sans-serif}header{background:#173f35;color:white;padding:14px max(5vw,calc((100vw - 960px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px}header b{font-family:serif;font-size:24px;white-space:nowrap}header small{color:#dbdfcc}main{max-width:960px;margin:44px auto;padding:0 20px}h1,h2,.thread>summary{font-family:"Zen Maru Gothic","Yu Gothic",Meiryo,sans-serif;font-weight:500}h1{font-size:clamp(32px,6vw,54px);margin:0;letter-spacing:.04em}p{margin:6px 0 18px}nav{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #c8cfbf;margin:24px 0}button,select,input,textarea{font:inherit}button{cursor:pointer;border:1px solid #aeb9aa;background:#fffef8;border-radius:8px;color:inherit;padding:8px 14px}button:disabled{opacity:.55;cursor:wait}nav button{border:0;border-radius:0;background:transparent;padding:12px 4px;margin-right:12px}nav button[aria-pressed=true]{border-bottom:3px solid #22624b;font-weight:bold}.primary{background:#205441;color:white;border-color:#205441;font-weight:bold}.panel,article{background:#fffef8;border:1px solid #dadcce;border-radius:14px;padding:clamp(18px,4vw,34px)}h2{margin:0 0 14px}label{display:block;margin:16px 0 4px;font-weight:bold}input,textarea,select{max-width:100%;padding:9px;background:white;color:inherit;border:1px solid #b7c0b4;border-radius:6px}input[type=text],textarea{width:100%}textarea{resize:vertical}small,.muted{color:#53655a}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px;margin-top:18px}article>img,#thumb{width:100%;max-height:240px;object-fit:cover;border-radius:8px}article h2{margin:8px 0}article p{white-space:pre-wrap;overflow-wrap:anywhere}article{min-width:0;overflow-wrap:anywhere}.stars{color:#92631b}.actions{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}#message{font-weight:bold}#message:empty{display:none}button:focus-visible{outline:3px solid #b97e33}#empty{border:1px dashed #bdc7b9;padding:24px;border-radius:10px}footer{margin-top:36px;font-size:13px;color:#596b60}
 article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius:8px}summary{cursor:pointer;font-weight:bold}
@@ -14,7 +14,7 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 :root{--wordmark-gap:0px} /* 「rma」の左右位置。小さいほどロゴに近づく */
 #adjustMap{height:270px;border-radius:10px}
 [hidden]{display:none!important}.source-label{font-family:"M PLUS Rounded 1c","Yu Gothic",Meiryo,sans-serif;display:inline-block;border-radius:5px;padding:1px 7px;background:#e6eee6;font-size:.8em;margin-left:8px}
-.write-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}.write-head h2,.share-switch{margin:0}.share-switch{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.9rem}#scopeText{inline-size:10.5em}.share-switch input{flex:none;appearance:none;width:38px;height:22px;padding:2px;margin:0;border-radius:16px;background:#727d76;cursor:pointer}.share-switch input::before{content:"";display:block;background:white;width:16px;height:16px;border-radius:50%}.share-switch input:checked{background:#205441}.share-switch input:checked::before{transform:translateX(15px)}.share-switch input:disabled{opacity:.6}#nearbyChoices{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}#nearbyChoices button{font-size:.85rem;padding:4px 9px;overflow-wrap:anywhere}
+.write-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}.write-head h2,.share-switch{margin:0}.share-switch{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.9rem}#scopeText{inline-size:9.25em;white-space:nowrap}.share-switch input{flex:none;appearance:none;width:38px;height:22px;padding:2px;margin:0;border-radius:16px;background:#727d76;cursor:pointer}.share-switch input::before{content:"";display:block;background:white;width:16px;height:16px;border-radius:50%}.share-switch input:checked{background:#205441}.share-switch input:checked::before{transform:translateX(15px)}.share-switch input:disabled{opacity:.6}#nearbyChoices{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}#nearbyChoices button{font-size:.85rem;padding:4px 9px;overflow-wrap:anywhere}
 .google-links{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:14px}
 .google-links a,#shopDialog a{color:#216346;text-decoration:underline}
 #shopDialog{width:min(90vw,420px);box-sizing:border-box;max-height:85dvh;overflow:auto;border:none;border-radius:18px;color:inherit;background:white;padding:20px}
@@ -22,24 +22,33 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 #shopResults button{display:block;width:100%;margin:6px 0;text-align:left;overflow-wrap:anywhere}
 #shopResults footer{font:500 14px Arial,sans-serif;color:#444;margin:12px 0}
 #shopSearch small{display:block;margin:5px 0}
+small,.muted,#mode,#mapHint,.source-label,#nearbyChoices button,.google-links,.share-switch{
+ font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic Medium",Meiryo,sans-serif;
+ font-size:.875rem;font-weight:500;line-height:1.7;
+}
+small,.muted,#mode,#mapHint{color:#40574c}
+header small{color:#f0f3e9}
+@media(max-width:480px){
+ nav{justify-content:space-between;gap:2px}
+ nav button{margin:0;padding:12px 2px;font-size:clamp(14px,4vw,16px)}
+}
 </style></head>
-<body><header><b role="img" aria-label="Orma"><img alt="" src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/orma-icon-editable.svg"><span>rma</span></b><small>グループのフィールドノート</small></header><main>
-<h1>今日のあしあと</h1><p>お店や訪れた場所に、ひとことを残す。</p>
-<nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">記録する</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">地図で探す</button><button data-page="mine">自分の投稿</button><button data-page="near">グループの投稿</button></nav>
+<body><header><b role="img" aria-label="Orma"><img alt="" src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/orma-icon-editable.svg"><span>rma</span></b><small>ゆるい内輪のSNS</small></header><main>
+<h1>今日のあしあと</h1><p>だれかに触れる、ふとしたひとこと</p>
+<nav aria-label="画面切り替え"><button data-page="write" aria-pressed="true">記録する</button><button type="button" id="browseMap" data-page="map" aria-pressed="false">まっぷ</button><button data-page="mine">自分の日記</button><button data-page="near">だれかの足跡</button></nav>
 <p role="status" id="message"></p>
 <small id="draftStatus" role="status"></small>
 <small id="placesWarning" role="status" hidden></small>
 <div class="categories" role="group" aria-label="記録の種類"><button type="button" data-kind="food" aria-pressed="true">飲食店</button><button type="button" data-kind="place" aria-pressed="false">場所・イベント</button></div>
-<section class="panel" id="write"><div class="write-head"><h2 id="formHeading">新しい記録</h2><label class="share-switch"><input type="checkbox" role="switch" aria-label="グループに共有" form="form" id="scope"><span id="scopeText">グループに共有しない</span></label></div><button id="detach" type="button" hidden>追加先を解除</button><form id="form">
+<section class="panel" id="write"><div class="write-head"><h2 id="formHeading">新しいあしあと</h2><label class="share-switch"><input type="checkbox" role="switch" aria-label="だれかと共有" form="form" id="scope"><span id="scopeText">だれかと共有しない</span></label></div><button id="detach" type="button" hidden>追加先を解除</button><form id="form">
 <label for="photo">写真</label><button type="button" id="pickPhoto">写真を選ぶ</button><input type="file" accept="image/*" id="photo" hidden><img id="thumb" alt="選んだ写真" hidden>
 <button type="button" id="removePhoto" hidden>写真を外す</button>
 <label for="postedAt">投稿日時（任意）</label><input type="datetime-local" id="postedAt"> <button type="button" id="clearDate">日時を入れない</button>
 <label for="title">日記のタイトル</label><input type="text" id="title" maxlength="80" required placeholder="例：大学前の定食屋さん">
 <label for="placeName">お店・場所の表示名（任意）</label><input type="text" id="placeName" maxlength="80" placeholder="例：青葉食堂">
-<small>同じ場所の記録は、最初の表示名でまとまります。空欄なら最初のタイトルを使います。</small>
 <div id="suggestions" aria-live="polite"></div>
 <small id="shopSelected" role="status" hidden>お店を選択しました。タイトルを入力してください。別のお店を選ぶ場合は「追加先を解除」を押してください。</small>
-<div class="actions"><button type="button" id="locate">現在地を記録</button><small id="position">位置情報なし</small></div>
+<div class="actions"><button type="button" id="locate">現在地を残す</button><small id="position">位置情報なし</small></div>
 <div role="status" aria-live="polite"><span id="nearbyNotice" hidden><img src="https://raw.githubusercontent.com/KUWAnOTi/orma/main/nearby-alert.svg" width="24" height="24" style="vertical-align:middle" alt=""> 100 m以内の追加先候補<span id="nearbyChoices"></span></span></div>
 <details id="adjust" hidden><summary>記録地点を微調整</summary><p>地図をタップするか、ピンをドラッグして記録地点を選んでください。</p><div id="adjustMap"></div></details>
 <div id="shopSearch" hidden><button id="findShop" type="button">近くのお店を探す</button>
@@ -51,7 +60,7 @@ article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius
 <textarea id="memory" rows="3" maxlength="2000" aria-describedby="memoryHint" placeholder="例：初めてのゼミ発表のあと、同期と窓際の席で食べました。"></textarea>
 <small id="memoryHint"></small>
 
-<small id="localHelp" hidden>端末版では日記を保存できます。グループに共有するには、グループ用の公開URLを開いてください。</small><div id="radiusField" hidden><label for="radius">投稿の公開範囲</label><select id="radius"><option value="100">100 m</option><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="5000">5 km</option><option value="all">無制限</option></select></div>
+<small id="localHelp" hidden>端末版では日記を保存できます。だれかと共有するには、共有版のURLを開いてください。</small><div id="radiusField" hidden><label for="radius">投稿の公開範囲</label><select id="radius"><option value="100">100 m</option><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="5000">5 km</option><option value="all">無制限</option></select></div>
 <p><small id="hint"></small></p><p id="driveNotice" hidden><small>公開半径はOrma内での表示に適用されます。保存フォルダーを直接閲覧できる人は、写真・ひとこと・記録地点・投稿者のメールアドレスも確認できます。</small></p><button class="primary" id="save">日記に保存</button></form></section>
 <section id="list" hidden><h2 id="heading"></h2><p id="detail"></p><div id="ownControls" hidden><label for="ownSource">保存先</label><select id="ownSource"><option value="all">すべて</option><option value="private">ブラウザ</option><option value="shared">共有</option></select> <label for="ownSort">並べ替え</label><select id="ownSort"><option value="new">保存日の新しい順</option><option value="old">保存日の古い順</option><option value="private">ブラウザを先に</option><option value="shared">共有を先に</option></select><small id="ownStatus" role="status"></small></div><div id="searchControls" hidden><label for="searchRadius">現在地から探す半径</label><select id="searchRadius"></select> <button id="refresh" hidden>現在地から読み込む</button> <button id="anywhere" hidden>位置情報を使わずに見る</button></div><details id="overview"><summary>投稿の地図</summary><button type="button" id="myLocation">現在地を表示</button><p id="mapHint" role="status"></p><div id="placeMap" aria-label="投稿がある場所の地図" hidden></div></details><div id="cards"></div><p id="empty" hidden></p></section>
 <footer id="mode"></footer></main>
@@ -138,7 +147,7 @@ function setCategory(kind){
 let nearbyTarget=false;
 function detach(){
  nearbyTarget=false;
- target=null;el('placeName').readOnly=false;el('detach').hidden=true;el('formHeading').textContent='新しい記録';
+ target=null;el('placeName').readOnly=false;el('detach').hidden=true;el('formHeading').textContent='新しいあしあと';
  updateShopSearch();
 }
 el('detach').onclick=()=>{detach();queueDraft();};
@@ -433,8 +442,8 @@ function sharingControl(row){
    if(!shared && row.memory && !row.point){
      el('message').textContent='ひとことを共有するには「編集」で記録地点を設定してください。';return;
    }
-   const prompt=shared?'このブラウザに保存し、グループへの共有を取り下げますか？':
-     '「'+row.title+'」を'+radius.selectedOptions[0].textContent+'の範囲でグループに共有しますか？ 保存フォルダーを直接閲覧できる人は記録地点やひとことも確認できます。';
+   const prompt=shared?'このブラウザに保存し、だれかとの共有を取り下げますか？':
+     '「'+row.title+'」を'+radius.selectedOptions[0].textContent+'の範囲でだれかと共有しますか？ 保存フォルダーを直接閲覧できる人は記録地点やひとことも確認できます。';
    if(!confirm(prompt))return;
    sharingChanges.add(token);toggle.disabled=true;
    try{
@@ -587,12 +596,12 @@ function navigate(tab,keepRadius=false){
  el('searchControls').hidden=el('refresh').hidden;
  if(tab==='near' && !keepRadius)el('searchRadius').value='1000';
  el('anywhere').hidden=el('searchRadius').value!=='all';
- el('heading').textContent=tab==='map'?'地図で探す':next==='near'?'グループの投稿':'自分の日記';
- el('detail').textContent=next==='near'?(connected?'選んだ半径内にあり、公開範囲に入っている投稿を表示します。':'グループの共有版で利用できます。'):'このブラウザーに保存した記録です。';
+ el('heading').textContent=tab==='map'?'まっぷ':next==='near'?'だれかの足跡':'自分の日記';
+ el('detail').textContent=next==='near'?(connected?'選んだ半径内にあり、公開範囲に入っている投稿を表示します。':'だれかの足跡は共有版で見られます。'):'このブラウザーに保存した記録です。';
  el('ownControls').hidden=next!=='mine';
  document.querySelector('.categories').hidden=next==='mine';
  if(next==='mine'){
-   el('heading').textContent='自分の投稿';el('detail').textContent='';
+   el('heading').textContent='自分の日記';el('detail').textContent='';
    listRadius='all';el('ownStatus').textContent='';loadOwnRows();
  }
  if(next==='write')suggest();
@@ -675,14 +684,14 @@ el('locate').onclick=async()=>{const request=++nearbyRequest;el('nearbyNotice').
 let preview='';
 el('pickPhoto').onclick=()=>el('photo').click();
 el('photo').onchange=()=>{if(preview)URL.revokeObjectURL(preview);const file=el('photo').files[0];preview=file?URL.createObjectURL(file):'';const src=preview || keptPhoto;el('thumb').hidden=!src;el('removePhoto').hidden=!src;if(src)el('thumb').src=src;};
-function scope(){const shared=el('scope').checked;el('scopeText').textContent=shared?'グループに共有する':'グループに共有しない';el('driveNotice').hidden=!shared;el('memoryHint').textContent=shared?'記録地点から100 m以内にいるこのOrmaの利用者が開けます。読むだけでも参加できます。':'自分の日記に保存すると、このひとことも自分だけが読めます。';el('radiusField').hidden=!shared;el('save').textContent=editing?'変更を保存':shared?'グループに共有':'日記に保存';el('hint').textContent=shared?(el('radius').value==='all'?'場所を問わず、このOrmaの利用者全員が閲覧できます。':'選んだ半径内にいるこのOrmaの利用者が閲覧できます。'):'写真・場所・本文をこのブラウザーに保存します。';}
+function scope(){const shared=el('scope').checked;el('scopeText').textContent=shared?'だれかと共有する':'だれかと共有しない';el('driveNotice').hidden=!shared;el('memoryHint').textContent=shared?'記録地点から100 m以内にいるこのOrmaの利用者が開けます。読むだけでも参加できます。':'自分の日記に保存すると、このひとことも自分だけが読めます。';el('radiusField').hidden=!shared;el('save').textContent=editing?'変更を保存':shared?'だれかと共有':'日記に保存';el('hint').textContent=shared?(el('radius').value==='all'?'場所を問わず、このOrmaの利用者全員が閲覧できます。':'選んだ半径内にいるこのOrmaの利用者が閲覧できます。'):'写真・場所・本文をこのブラウザーに保存します。';}
 el('radius').onchange=scope;el('scope').onchange=()=>{if(!nearbyTarget)detach();scope();suggest();};el('scope').disabled=!connected;scope();
-el('mode').textContent=connected?'グループ共有版 · Google ドライブ連携':'端末版 · グループでの共有には Google ドライブ連携版を使用します。';
+el('mode').textContent=connected?'共有版 · Google ドライブ連携':'端末版 · だれかと共有するには Google ドライブ連携版を使用します。';
 el('form').onsubmit=async e=>{e.preventDefault();if(el('save').disabled)return;
  saving=true;document.querySelector('main').inert=true;
  const shared=el('scope').checked;el('save').disabled=true;el('message').textContent='保存中…';
  try{const row={category,placeName:el('placeName').value.trim(),id:editing?.id || crypto.randomUUID(),groupId:target || crypto.randomUUID(),title:el('title').value.trim(),note:el('note').value,memory:el('memory').value.trim(),rating:Number(el('rating').value),time:Date.now(),postedAt:el('postedAt').value ? new Date(el('postedAt').value).getTime() : null,point,photo:''};
- if(!row.title)throw Error('タイトルを入力してください。');if(shared)row.radius=el('radius').value==='all'?'all':Number(el('radius').value);if(shared&&(row.memory || row.radius!=='all')&&!row.point)throw Error('共有するには、お店で「現在地を記録」を押してください。');
+ if(!row.title)throw Error('タイトルを入力してください。');if(shared)row.radius=el('radius').value==='all'?'all':Number(el('radius').value);if(shared&&(row.memory || row.radius!=='all')&&!row.point)throw Error('共有するには、「現在地を残す」を押してください。');
  row.photo=el('photo').files[0]?await picture(el('photo').files[0]):keptPhoto;
  const wasEditing=Boolean(editing);
  if(shared){
@@ -695,7 +704,7 @@ el('form').onsubmit=async e=>{e.preventDefault();if(el('save').disabled)return;
  if(!wasEditing)await clearDraft();
  candidateCache=null;resetForm();if(wasEditing)restoreSuspended();
  saving=false;el('ownSource').value='all';navigate('mine');
- el('message').textContent=wasEditing?'変更を保存しました。':shared?'グループに共有しました。':'日記に保存しました。';
+ el('message').textContent=wasEditing?'変更を保存しました。':shared?'だれかと共有しました。':'日記に保存しました。';
  }catch(err){el('message').textContent=err.name==='QuotaExceededError'?'保存容量が不足しています。写真を外して保存してください。':err.message;}finally{saving=false;document.querySelector('main').inert=false;el('save').disabled=false;}};
 el('removePhoto').onclick=()=>{keptPhoto='';el('photo').value='';el('photo').onchange();queueDraft();};
 let dateModified=false;
@@ -800,7 +809,7 @@ function restoreDraft(d){
  point=d.point;target=d.target;nearbyTarget=d.nearbyTarget;dateModified=d.dateModified;
  el('placeName').readOnly=d.readOnly;
  el('detach').hidden=!target;
- el('formHeading').textContent=target?(d.readOnly?'記録を追加':'お店を選択済み'):'新しい記録';
+ el('formHeading').textContent=target?(d.readOnly?'記録を追加':'お店を選択済み'):'新しいあしあと';
  el('scope').checked=connected && d.shared;scope();resetAdjust();
  el('position').textContent=point?'下書きの記録地点を保持しています':'位置情報なし';
  if(d.file){
