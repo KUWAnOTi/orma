@@ -8,6 +8,7 @@ const row={id:'a',owner:'owner',title:'Test',placeName:'Cafe',groupId:'g',catego
 const ctx=vm.createContext({
   PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k],setProperty:(k,v)=>props[k]=v})},
   CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v),
+    putAll:items=>Object.entries(items).forEach(([k,v])=>cache.set(k,v)),
     getAll:keys=>Object.fromEntries(keys.map(k=>[k,cache.get(k)]))})},
   Utilities:{getUuid:()=>String(++version)},
   Drive:{Files:{list:()=>{calls++;return {files:[{id:'a',name:'post-a.json',description:ctx.indexDescription_(row)}]};}}}
@@ -23,9 +24,30 @@ assert.equal(ctx.openMemory('a',center,100),'secret');
 assert.throws(()=>ctx.openMemory('a',pin,'all'));
 assert.throws(()=>ctx.openMemory('a',null,'all'));
 assert.throws(()=>ctx.openMemory('a',{...center,lat:38.265},1000));
-const batch=ctx.sharedEntries(['a','gone','b'],center,1000);
+const waves=[];
+ctx.ScriptApp={getOAuthToken:()=> 'test'};
+ctx.UrlFetchApp={fetchAll:requests=>{
+  const ids=Array.from(requests,r=>new URL(r.url).pathname.split('/').pop());
+  waves.push(ids);
+  return requests.map(({url},i)=>{
+    const id=ids[i];
+    const value=url.includes('alt=media')?{...row,id}:
+      {id,name:'post-a.json',parents:[id==='outside'?'elsewhere':'test'],trashed:id==='gone'};
+    return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(value)};
+  });
+}};
+const batch=ctx.sharedEntries(['a','gone','b','outside','a'],center,1000);
+assert.deepEqual(waves,[['a','gone','b','outside'],['a','b']]);
+assert.equal(batch.rows[3],null);assert.equal(batch.rows[4].id,'a');
 assert.equal(batch.rows[1],null);assert.equal(batch.rows[2].id,'b');
 assert(!('memory' in batch.rows[0]));assert(!('owner' in batch.rows[0]));
+ctx.invalidateIndex_({id:'test'},'b',{...row,title:'B'});
+assert.equal(ctx.placeIndex(center,1000,'food').length,2);
+ctx.invalidateIndex_({id:'test'},'b',{...row,title:'Updated'});
+assert.equal(ctx.placeIndex(center,1000,'food').find(item=>item.id==='b').title,'Updated');
+ctx.invalidateIndex_({id:'test'},'b',null);
+assert.equal(ctx.placeIndex(center,1000,'food').length,1);
+assert.equal(calls,1);
 ctx.invalidateIndex_();ctx.placeIndex(center,1000,'food');assert.equal(calls,2);
 assert.throws(()=>ctx.record_({...row,point:null},'viewer'));
 assert.equal(ctx.record_(row,'viewer').placeName,'Cafe');

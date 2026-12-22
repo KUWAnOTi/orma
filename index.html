@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orma</title><link rel="icon" type="image/png" href="https://raw.githubusercontent.com/KUWAnOTi/orma/orma-icons/orma-pin-icon.png"><link rel="apple-touch-icon" href="https://raw.githubusercontent.com/KUWAnOTi/orma/orma-icons/orma-pin-icon.png">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&amp;family=Noto+Sans+JP:wght@500&amp;family=Zen+Maru+Gothic:wght@500&amp;display=swap">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&amp;family=Noto+Sans+JP:wght@500&amp;family=Zen+Maru+Gothic:wght@500&amp;display=swap" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f5ef;color:#203c32;font:16px/1.65 "M PLUS Rounded 1c","Yu Gothic",Meiryo,sans-serif}header{background:#173f35;color:white;padding:14px max(5vw,calc((100vw - 960px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px}header b{font-family:serif;font-size:24px;white-space:nowrap}header small{color:#dbdfcc}main{max-width:960px;margin:44px auto;padding:0 20px}h1,h2,.thread>summary{font-family:"Zen Maru Gothic","Yu Gothic",Meiryo,sans-serif;font-weight:500}h1{font-size:clamp(32px,6vw,54px);margin:0;letter-spacing:.04em}p{margin:6px 0 18px}nav{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #c8cfbf;margin:24px 0}button,select,input,textarea{font:inherit}button{cursor:pointer;border:1px solid #aeb9aa;background:#fffef8;border-radius:8px;color:inherit;padding:8px 14px}button:disabled{opacity:.55;cursor:wait}nav button{border:0;border-radius:0;background:transparent;padding:12px 4px;margin-right:12px}nav button[aria-pressed=true]{border-bottom:3px solid #22624b;font-weight:bold}.primary{background:#205441;color:white;border-color:#205441;font-weight:bold}.panel,article{background:#fffef8;border:1px solid #dadcce;border-radius:14px;padding:clamp(18px,4vw,34px)}h2{margin:0 0 14px}label{display:block;margin:16px 0 4px;font-weight:bold}input,textarea,select{max-width:100%;padding:9px;background:white;color:inherit;border:1px solid #b7c0b4;border-radius:6px}input[type=text],textarea{width:100%}textarea{resize:vertical}small,.muted{color:#53655a}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px;margin-top:18px}article>img,#thumb{width:100%;max-height:240px;object-fit:cover;border-radius:8px}article h2{margin:8px 0}article p{white-space:pre-wrap;overflow-wrap:anywhere}article{min-width:0;overflow-wrap:anywhere}.stars{color:#92631b}.actions{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}#message{font-weight:bold}#message:empty{display:none}button:focus-visible{outline:3px solid #b97e33}#empty{border:1px dashed #bdc7b9;padding:24px;border-radius:10px}footer{margin-top:36px;font-size:13px;color:#596b60}
 article details{margin:14px 0;padding:10px 14px;background:#edf1e8;border-radius:8px}summary{cursor:pointer;font-weight:bold}
@@ -71,12 +73,12 @@ header small{color:#f0f3e9}
 <button type="button" id="closeShop">閉じる</button>
 <p><small><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener noreferrer">Google マップ利用規約</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a></small></p>
 </dialog>
-<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+
 <script>
 const el=id=>document.getElementById(id);
 const connected=!!window.google?.script?.run;
 const key='yorimichi.diary.v1';
-let point=null,page='write',sequence=0;
+let point=null,livePoint=false,page='write',sequence=0;
 let editing=null, keptPhoto='', useGps=false, listRadius='all';
 let suggestionVersion=0, suggestionTimer, candidateCache=null;
 
@@ -86,7 +88,7 @@ function button(label,action){
  item.type='button';item.textContent=label;item.onclick=action;
  return item;
 }
-let category='food', browseKind='food', target=null, visibleRows=[], saving=false;
+let category='food', browseKind='food', target=null, saving=false;
 let placesEnabled=false, limitReason='', shopRequest=0;
 function updateShopSearch(){
  if(target)el('firstStep').hidden=true;
@@ -169,31 +171,85 @@ function appendTo(row){
  if(!replaceDraft())return;
  el('draftStatus').textContent='';
  detach();
- keptPhoto='';el('form').reset();newDate();el('photo').onchange();point=null;resetAdjust();el('position').textContent='位置情報なし';
+ keptPhoto='';el('form').reset();newDate();el('photo').onchange();point=null;livePoint=false;resetAdjust();el('position').textContent='位置情報なし';
  setCategory(row.category || 'food');navigate('write');target=row.groupId;
  el('formHeading').textContent='記録を追加';el('detach').hidden=false;
  el('title').value=row.placeName || row.title;el('placeName').value=row.placeName || row.title;el('placeName').readOnly=true;
  updateShopSearch();
  el('scope').checked=shared;scope();queueDraft();el('note').focus();
 }
-function call(name,...args){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));}
+let pendingBrowse=null;
+function call(name,...args){
+ if(['postShared','changeShared','publishDiary'].includes(name))pendingBrowse=null;
+ return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));
+}
 function gps(){return new Promise((resolve,reject)=>{
  if(!navigator.geolocation)return reject(Error('このブラウザーは位置情報に対応していません。'));
- navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),()=>reject(Error('位置情報を取得できません。ブラウザーの位置情報の許可を確認してください。')),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+ navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy ?? null}),()=>reject(Error('位置情報を取得できません。ブラウザーの位置情報の許可を確認してください。')),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 });}
+// Only browsing shares a short-lived fix. Writing and opening a memory always call gps().
+let viewerFix=null,viewerRequest=null;
+function browseGps(force=false){
+ if(!force && viewerFix && Date.now()-viewerFix.time<30000)return Promise.resolve(viewerFix.point);
+ if(!force && viewerRequest)return viewerRequest;
+ const request=gps().then(here=>{
+   if(viewerRequest===request)viewerFix={point:here,time:Date.now()};
+   return here;
+ }).finally(()=>{if(viewerRequest===request)viewerRequest=null;});
+ viewerRequest=request;
+ return request;
+}
+function distanceFromFix(a,b){
+ return 111195*Math.hypot(a.lat-b.lat,(a.lng-b.lng)*Math.cos(a.lat*Math.PI/180));
+}
+async function recordingPoint(original){
+ const fresh=await gps();
+ if(!Number.isFinite(fresh.lat) || !Number.isFinite(fresh.lng) || !Number.isFinite(fresh.accuracy))throw Error('現在地の精度を確認できません。再試行するか、地図のピンを調整してください。');
+ if(fresh.accuracy>100)throw Error('現在地の誤差が約'+Math.round(fresh.accuracy)+' mあります。再試行するか、地図のピンを調整してください。');
+ if(distanceFromFix(original,fresh)>=100 && !confirm('現在地が元の地点から100 m以上離れています。今の位置で保存しますか？ キャンセルすると、保存せずに地点を調整できます。'))
+   throw Error('保存していません。記録地点を地図で確認してください。');
+ viewerFix={point:fresh,time:Date.now()};
+ return fresh;
+}
+function photoData(photo){
+ if(!(photo instanceof Blob))return photo || '';
+ return new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve(reader.result);
+   reader.onerror=()=>reject(reader.error);
+   reader.readAsDataURL(photo);
+ });
+}
 async function picture(file){
  if(!file)return '';
  const src=URL.createObjectURL(file), img=new Image();
- try{img.src=src;await img.decode();const c=document.createElement('canvas'),scale=Math.min(1,960/Math.max(img.width,img.height));
- c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);
- const data=c.toDataURL('image/jpeg',.68);if(data.length>650000)throw Error();return data;
- }catch{throw Error('写真を読み込めません。小さめのJPEGまたはPNGを選んでください。');}finally{URL.revokeObjectURL(src);}
+ let bitmap;
+ try{
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=src;});
+   const c=document.createElement('canvas'),scale=Math.min(1,960/Math.max(img.width,img.height));
+   c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));
+   if(scale<1 && window.createImageBitmap){
+     try{
+       bitmap=await createImageBitmap(file,{resizeWidth:c.width,resizeHeight:c.height,
+         resizeQuality:'high',imageOrientation:'from-image'});
+     }catch(_){ /* Browsers without resize options can draw the original image. */ }
+   }
+   c.getContext('2d').drawImage(bitmap || img,0,0,c.width,c.height);
+ const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.68));
+ if(!blob || 23+4*Math.ceil(blob.size/3)>650000)throw Error();
+ return blob;
+ }catch{throw Error('写真を読み込めません。小さめのJPEGまたはPNGを選んでください。');}finally{bitmap?.close();URL.revokeObjectURL(src);}
 }
 // Import the previous browser diary only after a successful atomic commit.
 let database;
+function diarySummary(row){
+ const {id,category,groupId,title,placeName,time,point,radius,version,pending,withdrawId,remoteVersion}=row;
+ return {id,category,groupId,title,placeName,time,point,radius,version,pending,withdrawId,remoteVersion,hasMemory:Boolean(row.memory)};
+}
 function transactionRow(db,store,id,update){
  return new Promise((resolve,reject)=>{
-   const tx=db.transaction(store,update?'readwrite':'readonly'), table=tx.objectStore(store);
+   const stores=update && store==='entries'?['entries','summaries']:store;
+   const tx=db.transaction(stores,update?'readwrite':'readonly'), table=tx.objectStore(store);
    const request=id==null?table.getAll():table.get(id);
    let result,failure;
    request.onsuccess=()=>{
@@ -202,6 +258,10 @@ function transactionRow(db,store,id,update){
        if(update){
          result=update(result);
          if(result==null)table.delete(id);else table.put(result,id);
+         if(store==='entries'){
+           const summaries=tx.objectStore('summaries');
+           if(result==null)summaries.delete(id);else summaries.put(diarySummary(result),id);
+         }
        }
      }catch(e){failure=e;tx.abort();}
    };
@@ -211,15 +271,30 @@ function transactionRow(db,store,id,update){
 }
 async function openDiary(){
  const db=await new Promise((resolve,reject)=>{
-   const open=indexedDB.open('orma-diary',1);
-   open.onupgradeneeded=()=>{for(const name of ['entries','draft'])open.result.createObjectStore(name);};
-   open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
+   const open=indexedDB.open('orma-diary',2);
+   open.onupgradeneeded=event=>{
+     if(event.oldVersion===0)for(const name of ['entries','draft'])open.result.createObjectStore(name);
+     const summaries=open.result.createObjectStore('summaries');
+     if(event.oldVersion===1){
+       const cursor=open.transaction.objectStore('entries').openCursor();
+       cursor.onsuccess=()=>{
+         const entry=cursor.result;
+         if(entry){summaries.put(diarySummary(entry.value),entry.key);entry.continue();}
+       };
+     }
+   };
+   open.onblocked=()=>{el('draftStatus').textContent='ほかのタブで開いているOrmaを閉じると、日記を更新できます。';};
+   open.onsuccess=()=>{
+     open.result.onversionchange=()=>{open.result.close();database=null;};
+     resolve(open.result);
+   };
+   open.onerror=()=>reject(open.error);
  });
  const old=localStorage.getItem(key);
  if(old){
    const rows=JSON.parse(old);
    await new Promise((resolve,reject)=>{
-     const tx=db.transaction(['entries','draft'],'readwrite');
+     const tx=db.transaction(['entries','draft','summaries'],'readwrite');
      tx.onabort=()=>reject(tx.error || Error('日記の移行に失敗しました。'));
      tx.oncomplete=resolve;
      const meta=tx.objectStore('draft'),check=meta.get('migrated');
@@ -228,7 +303,9 @@ async function openDiary(){
        for(const [i,row] of rows.entries()){
          const legacy='diary-'+(rows.length-i)+'-'+row.time;
          const id=row.id || legacy;
-         tx.objectStore('entries').add({...row,id,category:row.category || 'food',groupId:row.groupId || legacy},id);
+         const entry={...row,id,category:row.category || 'food',groupId:row.groupId || legacy};
+         tx.objectStore('entries').add(entry,id);
+         tx.objectStore('summaries').add(diarySummary(entry),id);
        }
        meta.put(true,'migrated');
      };
@@ -237,12 +314,15 @@ async function openDiary(){
  }
  return db;
 }
-async function stored(store,id,update){
+function diaryDatabase(){
  if(!database)database=openDiary().catch(e=>{database=null;throw e;});
- return transactionRow(await database,store,id,update);
+ return database;
+}
+async function stored(store,id,update){
+ return transactionRow(await diaryDatabase(),store,id,update);
 }
 async function diary(){
- return (await stored('entries',null)).sort((a,b)=>b.time-a.time);
+ return (await stored('summaries',null)).sort((a,b)=>b.time-a.time);
 }
 function changeLocal(row,update){
  return stored('entries',row.id,current=>{
@@ -263,6 +343,23 @@ function groupRows(rows){
  }
  return groups;
 }
+let leafletReady,overviewPins,overviewDraw=0;
+function ensureLeaflet(){
+ if(leafletReady)return leafletReady;
+
+ const css=document.createElement('link'),script=document.createElement('script');
+ css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+ css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+ script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+ script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+ leafletReady=Promise.all([css,script].map(node=>new Promise((resolve,reject)=>{
+   node.crossOrigin='anonymous';node.onload=resolve;node.onerror=reject;
+   document.head.append(node);
+ }))).then(()=>!!window.L).catch(()=>{
+   css.remove();script.remove();leafletReady=null;return false;
+ });
+ return leafletReady;
+}
 let overviewMap=null, locations=new Map(), mapLoaded=false;
 let viewerPoint=null;
 const placePinUrl='https://raw.githubusercontent.com/KUWAnOTi/orma/main/map_pin_green_single.svg';
@@ -276,37 +373,46 @@ function mapTiles(map){
  }).addTo(map);
 }
 function clearMap(){
- if(overviewMap){overviewMap.remove();overviewMap=null;}
+ overviewDraw++;
+ overviewPins?.clearLayers();
  el('placeMap').hidden=true;
 }
 function resetOverview(){
  clearMap();locations.clear();mapLoaded=false;viewerPoint=null;
  el('mapHint').textContent=page==='near'?'検索半径を選んで投稿を読み込んでください。':'';
 }
-function drawOverview(){
- clearMap();
- if(!el('overview').open || (!mapLoaded && !viewerPoint))return;
+async function drawOverview(){
+ const draw=++overviewDraw;
+ if(!el('overview').open)return;
+ if(!mapLoaded && !viewerPoint){ensureLeaflet();return;}
+ const ready=await ensureLeaflet();
+ if(draw!==overviewDraw || !el('overview').open)return;
+ overviewPins?.clearLayers();
  if(!locations.size && !viewerPoint){el('mapHint').textContent='この条件で地図に表示できる記録地点はありません。';return;}
- if(!window.L){el('mapHint').textContent='地図を読み込めません。下の一覧から投稿を開けます。';return;}
+ if(!ready){el('mapHint').textContent='地図を読み込めません。下の一覧から投稿を開けます。';return;}
  el('placeMap').hidden=false;
- overviewMap=L.map('placeMap',{scrollWheelZoom:false});
- mapTiles(overviewMap);
+ if(!overviewMap){
+   overviewMap=L.map('placeMap',{scrollWheelZoom:false});
+   mapTiles(overviewMap);
+   overviewPins=L.layerGroup().addTo(overviewMap);
+ }else overviewMap.invalidateSize({pan:false});
  const bounds=[];
  if(viewerPoint){
    const here=[viewerPoint.lat,viewerPoint.lng];
    L.circleMarker(here,{radius:8,color:'#fff',weight:3,fillColor:'#126acc',fillOpacity:1})
-     .addTo(overviewMap).bindTooltip('現在地',{permanent:true,direction:'bottom'});
+     .addTo(overviewPins).bindTooltip('現在地',{permanent:true,direction:'bottom'});
    bounds.push(here);
  }
  for(const {point,places} of locations.values()){
    const position=[point.lat,point.lng];
    bounds.push(position);
-   const popup=document.createElement('div');
-   for(const {title,box,groupId,approximate} of places){
-     popup.append(button(title,()=>{box.open=true;box.scrollIntoView({block:'start'});box.querySelector('summary').focus();}));
-     popup.append(googleLinks(point,groupId,approximate));
-   }
-   placePin(position,{alt:places.map(p=>p.title).join('、')}).addTo(overviewMap).bindPopup(popup);
+   placePin(position,{alt:places.map(p=>p.title).join('、')}).addTo(overviewPins).bindPopup(()=>{
+     const popup=document.createElement('div');
+     for(const {title,openEntry,groupId,approximate} of places){
+       popup.append(button(title,openEntry),googleLinks(point,groupId,approximate));
+     }
+     return popup;
+   });
  }
  overviewMap.fitBounds(bounds,{padding:[24,24],maxZoom:16});
  el('mapHint').textContent=!locations.size?'表示できる投稿はありません。':page==='near'?'ピンはおおよその位置です。ピンを選ぶと投稿を開けます。':'ピンを選ぶと投稿を開けます。';
@@ -314,10 +420,10 @@ function drawOverview(){
 async function locateViewer(center=true){
  const version=sequence;
  try{
-   const here=await gps();
+   const here=await browseGps(center);
    if(version!==sequence || !el('overview').open)return;
-   viewerPoint=here;drawOverview();
-   if(center && overviewMap)overviewMap.setView([here.lat,here.lng],16);
+   viewerPoint=here;await drawOverview();
+   if(version===sequence && center && overviewMap)overviewMap.setView([here.lat,here.lng],16);
  }catch(e){if(version===sequence)el('mapHint').textContent=e.message;}
 }
 el('myLocation').onclick=()=>locateViewer();
@@ -330,7 +436,7 @@ el('overview').ontoggle=async()=>{
    if(version===sequence && permission.state==='granted' && el('overview').open)await locateViewer(false);
  }catch{} // The location button also works without a Permissions API.
 };
-window.addEventListener('load',()=>{if(!overviewMap)drawOverview();});
+
 let ownRows=[];
 function showOwnRows(){
  const filter=el('ownSource').value,order=el('ownSort').value;
@@ -348,6 +454,7 @@ el('ownSource').onchange=el('ownSort').onchange=showOwnRows;
 async function loadOwnRows(){
  const version=sequence;
  ownRows=[];
+ const remote=connected && call('placeIndex',null,'all','all',true).then(rows=>({rows}),error=>({error}));
  try{
    const rows=await diary();
    if(version!==sequence)return;
@@ -359,7 +466,8 @@ async function loadOwnRows(){
  if(!connected)return;
  el('ownStatus').textContent='共有投稿を読み込み中…';
  try{
-   const shared=await call('placeIndex',null,'all','all',true);
+   const {rows:shared,error}=await remote;
+   if(error)throw error;
    if(version!==sequence)return;
    const pending=new Set(ownRows.map(r=>r.withdrawId).filter(Boolean));
    const publishing=new Set(ownRows.filter(r=>r.pending==='publish').map(r=>r.id+'@'+(r.version||0)));
@@ -367,15 +475,31 @@ async function loadOwnRows(){
    el('ownStatus').textContent='';showOwnRows();
  }catch(e){if(version===sequence)el('ownStatus').textContent='共有投稿を読み込めませんでした。'+e.message;}
 }
+let listObserver;
+function clearCards(){
+ listObserver?.disconnect();
+ for(const map of el('cards').querySelectorAll('.entry-map, img'))map.dispose?.();
+ el('cards').replaceChildren();
+}
 function showRows(allRows){
  locations.clear();mapLoaded=true;
- visibleRows=allRows;
  const groups=page==='mine'?allRows.map(row=>[row]):groupRows(allRows.filter(r=>r.category===browseKind));
- el('cards').replaceChildren();el('empty').hidden=(page==='mine'?groups.length:groups.size)>0;
+ clearCards();el('empty').hidden=(page==='mine'?groups.length:groups.size)>0;
  el('empty').textContent=page==='near' && useGps && listRadius!=='all'
    ?'このあたりには、まだあしあとがないみたい。':'条件に合う記録はまだありません。';
- for(const entries of groups.values()){
-   const latest=entries[0],name=groupName(entries);
+ const cards=el('cards'),items=Array.from(groups.values()),boxes=new Map();
+ const next=button('もっと見る',()=>renderMore());
+ const generation=sequence;
+ let cursor=0;
+ function renderMore(){
+   if(generation!==sequence)return;
+   const end=Math.min(items.length,cursor+24);
+   while(cursor<end)renderBox(cursor++);
+   if(cursor===items.length){next.remove();listObserver?.disconnect();}
+ }
+ function renderBox(index){
+   if(boxes.has(index))return boxes.get(index);
+   const entries=items[index],latest=entries[0],name=groupName(entries);
    const box=document.createElement('details');box.className='thread';
    const summary=document.createElement('summary');
    summary.textContent=page==='mine'?latest.title:name+'（'+entries.length+'件）';
@@ -392,11 +516,12 @@ function showRows(allRows){
    async function loadPage(){
      more.disabled=true;
      try{
-       const batch=entries.slice(offset,offset+5);
-       const location=page==='near' && useGps ? await gps() : null;
+       const count=page==='near' && !offset?3:5;
+       const batch=entries.slice(offset,offset+count);
+       const location=page==='near' && useGps ? await browseGps() : null;
        if(version!==sequence || !box.isConnected)return;
        const local=page==='diary' || batch[0].source==='private';
-       const result=local?{rows:batch}:await call('sharedEntries',batch.map(r=>r.id),location,listRadius,page==='mine');
+       const result=local?{rows:await Promise.all(batch.map(r=>stored('entries',r.id)))}:await call('sharedEntries',batch.map(r=>r.id),location,listRadius,page==='mine');
        if(version!==sequence || !box.isConnected)return;
        const addresses=[];
        for(const row of result.rows){
@@ -413,15 +538,36 @@ function showRows(allRows){
    if(page==='mine' && connected)box.append(sharingControl(latest));
    box.append(document.createElement('br'),button('ここにあしあとを残す',()=>appendTo({...latest,placeName:name})),body,more);
    box.ontoggle=()=>{if(box.open && !offset && !more.disabled)loadPage();};
-   el('cards').append(box);
+   boxes.set(index,box);
+   box.style.order=index;
+   cards.insertBefore(box,next);
+   return box;
+ }
+ next.style.order=items.length;
+ cards.append(next);
+ if('IntersectionObserver' in window){
+   listObserver=new IntersectionObserver(events=>{
+     if(!next.isConnected || !events.some(event=>event.isIntersecting))return;
+     renderMore();
+   },{rootMargin:'400px'});
+   listObserver.observe(next);
+ }
+ renderMore();
+ if(page!=='mine')items.forEach((entries,index)=>{
+   const latest=entries[0],name=groupName(entries);
    const located=entries.find(r=>r.point || r.mapPoint);
    if(located){
      const point=located.point || located.mapPoint;
      const key=point.lat+','+point.lng;
      if(!locations.has(key))locations.set(key,{point,places:[]});
-     locations.get(key).places.push({title:name,box,groupId:latest.groupId,approximate:!located.point});
+     const openEntry=()=>{
+       if(generation!==sequence)return;
+       const box=renderBox(index);
+       box.open=true;box.scrollIntoView({block:'start'});box.querySelector('summary').focus();
+     };
+     locations.get(key).places.push({title:name,openEntry,groupId:latest.groupId,approximate:!located.point});
    }
- }
+ });
  drawOverview();
 }
 const sharingChanges=new Set();
@@ -442,7 +588,7 @@ function sharingControl(row){
  const toggle=button(row.pending?'共有の変更を再試行':shared?'共有をオフにする':'共有をオンにする',async()=>{
    const token=row.source+'-'+row.id;
    if(sharingChanges.has(token))return;
-   if(!shared && row.memory && !row.point){
+   if(!shared && row.hasMemory && !row.point){
      el('message').textContent='ひとことを共有するには「編集」で記録地点を設定してください。';return;
    }
    const prompt=shared?'このブラウザに保存し、だれかとの共有を取り下げますか？':
@@ -474,7 +620,7 @@ function sharingControl(row){
          ...entry,pending:'publish',radius:radius.value==='all'?'all':Number(radius.value)
        }));
        if(fresh?.pending!=='publish')throw Error('一覧を更新してください。');
-       await call('publishDiary',{...fresh,note:fresh.note ?? '',photo:fresh.photo ?? '',rating:fresh.rating ?? 0,
+       await call('publishDiary',{...fresh,note:fresh.note ?? '',photo:await photoData(fresh.photo),rating:fresh.rating ?? 0,
          postedAt:fresh.postedAt===undefined?fresh.time:fresh.postedAt});
        await changeLocal(fresh,()=>null);
      }
@@ -518,10 +664,14 @@ function entryMap(point,approximate){
  link.target='_blank';link.rel='noopener noreferrer';
  map.append(label,canvas,link);
  let detailMap=null;
- map.addEventListener('toggle',()=>{
+ map.dispose=()=>{detailMap?.remove();detailMap=null;};
+ map.addEventListener('toggle',async()=>{
    if(detailMap){detailMap.remove();detailMap=null;}
-   canvas.hidden=!window.L;
-   if(!map.open || !window.L)return;
+   if(!map.open)return;
+   const ready=await ensureLeaflet();
+   if(!map.open || !map.isConnected || detailMap)return;
+   canvas.hidden=!ready;
+   if(!ready)return;
    detailMap=L.map(canvas,{scrollWheelZoom:false,trackResize:false}).setView([lat,lng],16);
    mapTiles(detailMap);
    placePin([lat,lng],{alt:'記録地点'}).addTo(detailMap);
@@ -540,7 +690,13 @@ function entryCard(r,addresses){
  const card=document.createElement('article');
  const add=(tag,value)=>{const item=document.createElement(tag);item.textContent=value;card.append(item);return item;};
  if(page==='near')add('h3',r.title);
- if(r.photo){const img=add('img','');img.src=r.photo;img.alt=r.title+'の写真';}
+ if(r.photo){const img=add('img','');img.loading='lazy';
+   if(r.photo instanceof Blob){
+     const url=URL.createObjectURL(r.photo);
+     img.onload=img.onerror=img.dispose=()=>URL.revokeObjectURL(url);
+     img.src=url;
+   }else img.src=r.photo;
+   img.alt=r.title+'の写真';}
  if(r.postedAt != null)add('small',new Date(r.postedAt).toLocaleString('ja-JP',{dateStyle:'medium',timeStyle:'short'}));
  else if(r.postedAt===undefined)add('small',new Date(r.time).toLocaleDateString('ja-JP'));
  if(r.radius!==undefined && r.source!=='private' && page!=='diary'){
@@ -580,6 +736,7 @@ function entryCard(r,addresses){
 }
 let activeTab='write';
 function navigate(tab,keepRadius=false){
+ flushDraft();
  if(saving)return;
  const next=tab==='map'?(connected?'near':'diary'):tab;
  if(editing && next!=='write'){
@@ -590,12 +747,13 @@ function navigate(tab,keepRadius=false){
  suggestionVersion++;el('suggestions').replaceChildren();
  if(next==='write' && !editing && !dateModified && !snapshotDraft())setDate(Date.now());
  activeTab=tab;
+ if(tab==='map')ensureLeaflet();
  document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===(next==='write'?category:browseKind))));
  el('nearbyNotice').hidden=true;el('firstStep').hidden=true;
  el('overview').open=tab==='map';
- visibleRows=[];sequence++;page=next;resetOverview();el('message').textContent='';el('write').hidden=page!=='write';el('list').hidden=page==='write';
+ sequence++;page=next;resetOverview();el('message').textContent='';el('write').hidden=page!=='write';el('list').hidden=page==='write';
  document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===tab)));
- el('cards').replaceChildren();el('empty').hidden=true;el('refresh').hidden=next!=='near'||!connected;
+ clearCards();el('empty').hidden=true;el('refresh').hidden=next!=='near'||!connected;
  el('searchControls').hidden=el('refresh').hidden;
  if(tab==='near' && !keepRadius)el('searchRadius').value='1000';
  el('anywhere').hidden=el('searchRadius').value!=='all';
@@ -615,20 +773,30 @@ function navigate(tab,keepRadius=false){
  if(connected && (tab==='map' || (tab==='near' && !keepRadius)))loadShared(true);
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
-async function loadShared(useLocation){resetOverview();const version=++sequence;visibleRows=[];el('cards').replaceChildren();el('empty').hidden=true;el('message').textContent='だれかのあしあとを探しています…';
+
+function browseIndex(location,radius,kind,force){
+ const key=JSON.stringify([location,radius,kind]);
+ if(!force && pendingBrowse?.key===key)return pendingBrowse.request;
+ const request=call('placeIndex',location,radius,kind).finally(()=>{
+   if(pendingBrowse?.request===request)pendingBrowse=null;
+ });
+ pendingBrowse={key,request};
+ return request;
+}
+async function loadShared(useLocation,force=false){resetOverview();const version=++sequence;clearCards();el('empty').hidden=true;el('message').textContent='だれかのあしあとを探しています…';
  const value=el('searchRadius').value;
  const radius=value==='all'?'all':Number(value);
- try{const location=useLocation ? await gps() : null;if(version!==sequence)return;viewerPoint=location;drawOverview();const rows=await call('placeIndex',location,radius,browseKind);if(version===sequence){useGps=useLocation;listRadius=radius;showRows(rows);el('message').textContent='';}}
+ try{const location=useLocation ? await browseGps(force) : null;if(version!==sequence)return;const rows=await browseIndex(location,radius,browseKind,force);if(version===sequence){viewerPoint=location;useGps=useLocation;listRadius=radius;showRows(rows);el('message').textContent='';}}
  catch(e){if(version===sequence)el('message').textContent=e.message;}};
 for(const option of el('radius').options) el('searchRadius').add(option.cloneNode(true));
 el('searchRadius').onchange=()=>{
- sequence++;visibleRows=[];resetOverview();
- el('cards').replaceChildren();
+ sequence++;resetOverview();
+ clearCards();
  el('empty').hidden=true;
  el('message').textContent='';
  el('anywhere').hidden=el('searchRadius').value!=='all';
 };
-el('refresh').onclick=()=>loadShared(true);
+el('refresh').onclick=()=>loadShared(true,true);
 el('anywhere').onclick=()=>loadShared(false);
 let adjustMap=null;
 function resetAdjust(){
@@ -637,16 +805,17 @@ function resetAdjust(){
  if(adjustMap){adjustMap.remove();adjustMap=null;}
  el('adjust').open=false;el('adjust').hidden=!point;
 }
-el('adjust').ontoggle=()=>{
+el('adjust').ontoggle=async()=>{
  if(!el('adjust').open || !point)return;
- if(!window.L){el('position').textContent='地図を読み込めません。';return;}
+ if(!await ensureLeaflet()){el('position').textContent='地図を読み込めません。';return;}
+ if(!el('adjust').open || !point)return;
  if(adjustMap){adjustMap.invalidateSize();return;}
  adjustMap=L.map('adjustMap').setView([point.lat,point.lng],18);
  mapTiles(adjustMap);
  const pin=placePin([point.lat,point.lng],{draggable:true,alt:'記録地点'}).addTo(adjustMap);
  function move(latlng){
    if(target?.startsWith('gm_') && !editing && !el('placeName').readOnly)detach();
-   point={lat:latlng.lat,lng:latlng.wrap().lng};
+   livePoint=false;point={lat:latlng.lat,lng:latlng.wrap().lng};
    pin.setLatLng(point);
    el('position').textContent='記録地点 '+point.lat.toFixed(5)+', '+point.lng.toFixed(5);
    suggest();queueDraft();
@@ -682,21 +851,29 @@ async function checkNearby(here,version,request){
 }
 el('locate').onclick=async()=>{const request=++nearbyRequest;el('nearbyNotice').hidden=true;el('firstStep').hidden=true;el('locate').disabled=true;el('position').textContent='取得中…';
  try{const version=sequence;const here=await gps();if(version!==sequence)return;
+   if(request!==nearbyRequest || saving)return;
    if(target?.startsWith('gm_') && !editing && !el('placeName').readOnly)detach();
-   point=here;resetAdjust();suggest();el('position').textContent='取得済み '+point.lat.toFixed(4)+', '+point.lng.toFixed(4);checkNearby(here,version,request);queueDraft();}
+   livePoint=true;point=here;resetAdjust();suggest();el('position').textContent='取得済み '+point.lat.toFixed(4)+', '+point.lng.toFixed(4);checkNearby(here,version,request);queueDraft();}
  catch(e){el('position').textContent=e.message;}finally{el('locate').disabled=false;}};
 let preview='';
 el('pickPhoto').onclick=()=>el('photo').click();
-el('photo').onchange=()=>{if(preview)URL.revokeObjectURL(preview);const file=el('photo').files[0];preview=file?URL.createObjectURL(file):'';const src=preview || keptPhoto;el('thumb').hidden=!src;el('removePhoto').hidden=!src;if(src)el('thumb').src=src;};
+el('photo').onchange=()=>{if(preview)URL.revokeObjectURL(preview);const file=el('photo').files[0] || (keptPhoto instanceof Blob?keptPhoto:null);preview=file?URL.createObjectURL(file):'';const src=preview || keptPhoto;el('thumb').hidden=!src;el('removePhoto').hidden=!src;if(src)el('thumb').src=src;};
 function scope(){const shared=el('scope').checked;el('scopeText').textContent=shared?'だれかと共有する':'だれかと共有しない';el('driveNotice').hidden=!shared;el('memoryHint').textContent=shared?'記録地点から100 m以内にいるこのOrmaの利用者が開けます。読むだけでも参加できます。':'自分の日記に保存すると、このひとことも自分だけが読めます。';el('radiusField').hidden=!shared;el('save').textContent=editing?'変更を保存':shared?'だれかと共有':'日記に保存';el('hint').textContent=shared?(el('radius').value==='all'?'場所を問わず、このOrmaの利用者全員が閲覧できます。':'選んだ半径内にいるこのOrmaの利用者が閲覧できます。'):'写真・場所・本文をこのブラウザーに保存します。';}
 el('radius').onchange=scope;el('scope').onchange=()=>{if(!nearbyTarget)detach();scope();suggest();};el('scope').disabled=!connected;scope();
 el('mode').textContent=connected?'共有版 · Google ドライブ連携':'端末版 · だれかと共有するには Google ドライブ連携版を使用します。';
 el('form').onsubmit=async e=>{e.preventDefault();if(el('save').disabled)return;
- saving=true;document.querySelector('main').inert=true;
+ if(el('locate').disabled){el('message').textContent='現在地を取得中です。取得後にもう一度保存してください。';return;}
+ flushDraft();saving=true;document.querySelector('main').inert=true;
  const shared=el('scope').checked;el('save').disabled=true;el('message').textContent='保存中…';
  try{const row={category,placeName:el('placeName').value.trim(),id:editing?.id || crypto.randomUUID(),groupId:target || crypto.randomUUID(),title:el('title').value.trim(),note:el('note').value,memory:el('memory').value.trim(),rating:Number(el('rating').value),time:Date.now(),postedAt:el('postedAt').value ? new Date(el('postedAt').value).getTime() : null,point,photo:''};
  if(!row.title)throw Error('「今日のひとこと」を入力してください。');if(shared)row.radius=el('radius').value==='all'?'all':Number(el('radius').value);if(shared&&(row.memory || row.radius!=='all')&&!row.point)throw Error('共有するには、「現在地を残す」を押してください。');
- row.photo=el('photo').files[0]?await picture(el('photo').files[0]):keptPhoto;
+ if(row.point && livePoint)el('message').textContent='保存する現在地を確認しています…';
+ const [photo,location]=await Promise.all([
+   el('photo').files[0]?picture(el('photo').files[0]):keptPhoto,
+   row.point && livePoint?recordingPoint(row.point):row.point
+ ]);
+ row.photo=shared?await photoData(photo):photo;row.point=location;
+ el('message').textContent='保存中…';
  const wasEditing=Boolean(editing);
  if(shared){
    if(editing)await call('changeShared',editing.id,editing.version,row);
@@ -723,17 +900,17 @@ newDate();
 el('postedAt').oninput=()=>{dateModified=true;};
 el('clearDate').onclick=()=>{dateModified=true;setDate(null);queueDraft();};
 function resetForm(){
- editing=null;keptPhoto='';point=null;resetAdjust();detach();el('scope').disabled=!connected;
+ editing=null;keptPhoto='';point=null;livePoint=false;resetAdjust();detach();el('scope').disabled=!connected;
  el('form').reset();newDate();el('photo').onchange();el('position').textContent='位置情報なし';
  document.querySelectorAll('[data-kind]').forEach(b=>b.disabled=false);scope();
 }
 function editEntry(row){
  const shared=row.source==='shared';
- suspended=snapshotDraft();queueDraft();resetForm();setCategory(row.category);navigate('write');editing=row;target=row.groupId;
+ suspended=snapshotDraft();flushDraft();resetForm();setCategory(row.category);navigate('write');editing=row;target=row.groupId;
  el('formHeading').textContent='記録を編集';el('detach').hidden=true;el('title').value=row.title;el('placeName').value=row.placeName || '';
  el('note').value=row.note;el('memory').value=row.memory || '';el('rating').value=row.rating;
  setDate(row.postedAt===undefined?row.time:row.postedAt);
- keptPhoto=row.photo;el('photo').onchange();point=row.point || null;resetAdjust();
+ keptPhoto=row.photo;el('photo').onchange();point=row.point || null;livePoint=false;resetAdjust();
  el('position').textContent=point?'記録地点を保持しています':'位置情報なし';
  el('scope').checked=shared;el('scope').disabled=true;
  if(shared)el('radius').value=String(row.radius);
@@ -782,35 +959,82 @@ function suggest(){
  },300);
 }
 el('title').oninput=suggest;
-let suspended=null,draftWrites=Promise.resolve(),draftReady=false;
+let suspended=null,draftWrites=Promise.resolve(),draftReady=false,draftTimer=null;
 const draftFields=['title','placeName','note','memory','rating','postedAt','radius'];
 function snapshotDraft(){
  const fields=Object.fromEntries(draftFields.map(id=>[id,el(id).value]));
  const file=el('photo').files[0];
  if(!fields.title && !fields.placeName && !fields.note && !fields.memory && !Number(fields.rating) &&
     !file && !point && !target && !dateModified)return null;
- return {fields,file,point,target,category,dateModified,nearbyTarget,readOnly:el('placeName').readOnly,
+ return {fields,file,point,livePoint,target,category,dateModified,nearbyTarget,readOnly:el('placeName').readOnly,
    shared:el('scope').checked};
 }
 function replaceDraft(){
  return !snapshotDraft() || confirm('今の下書きを破棄して、この場所に記録を追加しますか？');
 }
+// Commit the photo and fields together, reusing the file only for the same draft revision.
+let savedFile=null,savedToken=null;
+async function persistDraft(value){
+ const db=await diaryDatabase();
+ const file=value?.file;
+ const token=file && (file===savedFile?savedToken:crypto.randomUUID());
+ await new Promise((resolve,reject)=>{
+   const tx=db.transaction('draft','readwrite'),store=tx.objectStore('draft');
+   tx.oncomplete=resolve;
+   tx.onabort=()=>reject(tx.error);
+   const previous=store.get('new');
+   previous.onsuccess=()=>{
+     if(!value || !file)store.delete('photo');
+     else if(token!==previous.result?.photoToken)store.put(file,'photo');
+     if(value)store.put({...value,file:undefined,photoToken:token},'new');
+     else store.delete('new');
+   };
+ });
+ savedFile=file;savedToken=token;
+}
+async function readDraft(){
+ const db=await diaryDatabase();
+ const tx=db.transaction('draft','readonly'),store=tx.objectStore('draft');
+ const current=store.get('new'),photo=store.get('photo');
+ return new Promise((resolve,reject)=>{
+   tx.onabort=()=>reject(tx.error);
+   tx.oncomplete=()=>{
+     const draft=current.result;
+     if(draft?.photoToken){
+       savedToken=draft.photoToken;savedFile=draft.file=photo.result;
+     }
+     resolve(draft);
+   };
+ });
+}
 function writeDraft(value){
- draftWrites=draftWrites.then(()=>stored('draft','new',()=>value)).catch(()=>{
+ draftWrites=draftWrites.then(()=>persistDraft(value)).catch(()=>{
    el('draftStatus').textContent='下書きを端末に保存できませんでした。空き容量とブラウザ設定を確認してください。';
  });
  return draftWrites;
 }
-function clearDraft(){el('draftStatus').textContent='';return writeDraft(null);}
-function queueDraft(){
- if(!draftReady || editing || saving || page!=='write')return;
+function clearDraft(){
+ clearTimeout(draftTimer);draftTimer=null;
+ el('draftStatus').textContent='';return writeDraft(null);
+}
+function flushDraft(){
+ if(draftTimer===null)return;
+ clearTimeout(draftTimer);draftTimer=null;
  writeDraft(snapshotDraft());
 }
+function queueDraft(event){
+ if(!draftReady || editing || saving || page!=='write')return;
+ clearTimeout(draftTimer);
+ draftTimer=setTimeout(flushDraft,350);
+ if(event?.type==='change' || event?.target?.type==='file')flushDraft();
+}
+window.addEventListener('pagehide',flushDraft);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushDraft();});
 function restoreDraft(d){
  if(!d)return;
  setCategory(d.category);
  for(const id of draftFields)el(id).value=d.fields[id];
- point=d.point;target=d.target;nearbyTarget=d.nearbyTarget;dateModified=d.dateModified;
+ point=d.point;livePoint=!!d.livePoint;target=d.target;nearbyTarget=d.nearbyTarget;dateModified=d.dateModified;
  el('placeName').readOnly=d.readOnly;
  el('detach').hidden=!target;
  el('formHeading').textContent=target?(d.readOnly?'記録を追加':'お店を選択済み'):'新しいあしあと';
@@ -829,7 +1053,7 @@ el('form').addEventListener('input',queueDraft);
 el('form').addEventListener('change',queueDraft);
 el('scope').addEventListener('change',queueDraft);
 document.querySelector('main').inert=true;
-stored('draft','new').then(restoreDraft).catch(()=>{
+readDraft().then(restoreDraft).catch(()=>{
  el('draftStatus').textContent='端末の日記と下書きを読み込めません。ブラウザの保存設定をご確認ください。';
 }).finally(()=>{draftReady=true;document.querySelector('main').inert=false;});
 </script></body></html>

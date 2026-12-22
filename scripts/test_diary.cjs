@@ -74,12 +74,87 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    await tab('write');await p.click('[data-kind=place]');
    assert.equal(await p.innerText('label[for=note]'),'どんなおでかけだった？（任意）');
    await p.evaluate(()=>{window.google.script.run.withSuccessHandler=ok=>({withFailureHandler:()=>({placeIndex:()=>ok([])})});});
+   assert.deepEqual(await p.evaluate(async()=>{
+     viewerFix=null;
+     window.fixes=0;
+     navigator.geolocation.getCurrentPosition=(ok,fail,options)=>{
+       if(options.maximumAge!==0 || !options.enableHighAccuracy)throw Error('stale GPS settings');
+       ok({coords:{latitude:38+(++fixes)/10000,longitude:140,accuracy:5}});
+     };
+     await Promise.all([browseGps(),browseGps()]);await browseGps();
+     const count=fixes;
+     await browseGps(true);
+     return [count,fixes];
+   }),[1,2]);
    await p.click('#locate');await p.waitForSelector('#firstStep');
    assert.equal(await p.innerText('#firstStep'),'最初のあしあとを残してみませんか？');
+   await p.setInputFiles('#photo',{name:'test.png',mimeType:'image/png',buffer:fs.readFileSync('orma-pin-icon.png')});
+   assert.deepEqual(await p.evaluate(async()=>{
+     await draftWrites;
+     const put=IDBObjectStore.prototype.put,keys=[];
+     IDBObjectStore.prototype.put=function(...args){
+       if(this.name==='draft')keys.push(args[1]);
+       return put.apply(this,args);
+     };
+     try{
+       for(let i=0;i<100;i++){
+         el('note').value='walk'+i;
+         el('note').dispatchEvent(new Event('input',{bubbles:true}));
+       }
+       flushDraft();await draftWrites;
+       return keys;
+     }finally{IDBObjectStore.prototype.put=put;}
+   }),['new']);
    await p.fill('#title','walk');await p.click('#save');await p.waitForFunction(()=>!saving);
    assert.equal(await p.innerText('#message'),'今日のあしあとを残しました。');
    await tab('near');await p.waitForSelector('#empty');
    assert.equal(await p.innerText('#empty'),'このあたりには、まだあしあとがないみたい。');
-   assert.deepEqual(errors,[]);console.log('Import, draft/photo, categories, history, edit, sharing retries and save lock passed');
+   assert.deepEqual(await p.evaluate(async()=>{
+     const summary=(await diary()).find(r=>r.title==='walk');
+     const entry=await stored('entries',summary.id);
+     return [summary.point.lat,fixes,'photo' in summary,'note' in summary,
+       entry.photo instanceof Blob,(await photoData(entry.photo)).startsWith('data:image/jpeg;base64,'),
+       (await stored('draft','photo'))===undefined];
+   }),[38.0004,4,false,false,true,true,true]);
+   await tab('write');
+   await p.evaluate(()=>{
+     navigator.geolocation.getCurrentPosition=ok=>ok({coords:{latitude:38,longitude:140,accuracy:180}});
+   });
+   await p.click('#locate');await p.fill('#title','poor fix');await p.click('#save');
+   await p.waitForFunction(()=>!saving);
+   assert.match(await p.innerText('#message'),/180 m/);
+   assert.equal(await p.evaluate(async()=>(await diary()).some(r=>r.title==='poor fix')),false);
+   await p.evaluate(()=>{livePoint=false;point={lat:37,lng:139};});
+   await p.click('#save');await p.waitForFunction(()=>!saving);
+   assert.equal(await p.evaluate(async()=>(await diary()).find(r=>r.title==='poor fix').point.lat),37);
+   assert.deepEqual(await p.evaluate(()=>{
+     showRows(Array.from({length:100},(_,i)=>({id:String(i),title:'Test',category:'food',time:i,source:'private'})));
+     const before=el('cards').querySelectorAll('.thread').length;
+     el('cards').lastElementChild.click();
+     return [before,el('cards').querySelectorAll('.thread').length];
+   }),[24,48]);
+   // Upgrade a separate existing IndexedDB without changing the original entry or draft.
+   const old=await browser.newPage();
+   await old.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({
+     contentType:'text/html',body:r.request().url().endsWith('/seed')?'<!doctype html>':fs.readFileSync('index.html')
+   }):r.abort());
+   await old.goto('https://upgrade.test/seed');
+   await old.evaluate(()=>new Promise((resolve,reject)=>{
+     const db=indexedDB.open('orma-diary',1);
+     db.onupgradeneeded=()=>{
+       db.result.createObjectStore('entries').put({id:'old',title:'Before',time:1,photo:'legacy',memory:'secret'},'old');
+       db.result.createObjectStore('draft').put({category:'food',fields:{title:'Before draft'}},'new');
+     };
+     db.onsuccess=()=>{db.result.close();resolve();};
+     db.onerror=()=>reject(db.error);
+   }));
+   await old.goto('https://upgrade.test/');
+   await old.waitForFunction(()=>draftReady);
+   assert.deepEqual(await old.evaluate(async()=>{
+     const [summary]=await diary();
+     return [summary.title,summary.hasMemory,'photo' in summary,(await stored('entries','old')).photo,el('title').value];
+   }),['Before',true,false,'legacy','Before draft']);
+   await old.close();
+   assert.deepEqual(errors,[]);console.log('Import, draft/photo, categories, history, edit, sharing retries, save lock, GPS freshness, Blob storage and pagination passed');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

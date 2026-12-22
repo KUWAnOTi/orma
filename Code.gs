@@ -25,8 +25,8 @@ function member_() {
 
 // Count attempts before sending them, including failures. All users share this budget.
 function placesBudget_(reserve,user) {
-  const lock=LockService.getScriptLock();
-  if(!lock.tryLock(5000))throw Error('処理が混み合っています。少し待ってから再試行してください。');
+  const lock=reserve ? LockService.getScriptLock() : null;
+  if(lock && !lock.tryLock(5000))throw Error('処理が混み合っています。少し待ってから再試行してください。');
   try {
     const props=PropertiesService.getScriptProperties();
     const day=Utilities.formatDate(new Date(),'America/Los_Angeles','yyyy-MM-dd');
@@ -46,7 +46,7 @@ function placesBudget_(reserve,user) {
       props.setProperty('ORMA_PLACES_USAGE',JSON.stringify({month,day,monthly:monthly+1,daily:daily+1,people}));
     }
     return {monthly,reason};
-  } finally { lock.releaseLock(); }
+  } finally { if(lock)lock.releaseLock(); }
 }
 
 function placesStatus() {
@@ -145,20 +145,32 @@ function indexedPost_(file) {
       if (summary.ormaIndex===1) return {...summary,id:file.id};
     } catch (_) { /* Older files can have a free-form Drive description. */ }
   }
-  return readPost_(file);
+  // Old files have no index. Avoid rewriting historic posts or caching their photos.
+  if(!file.modifiedTime)return readPost_(file);
+  const key='legacy:'+file.id+':'+file.modifiedTime;
+  const cache=CacheService.getScriptCache();
+  try{
+    const summary=cache.get(key);
+    if(summary)return {...JSON.parse(summary),id:file.id};
+  }catch(_){}
+  const row=readPost_(file);
+  try{cache.put(key,indexDescription_(row),21600);}catch(_){}
+  return row;
 }
 
 function postShared(p) {
   const record = record_(p, member_());
   const folder = folder_();
   const name = 'post-'+Utilities.getUuid()+'.json';
-  createPostFile_(record,folder,name);
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {createPostFile_(record,folder,name);} finally {lock.releaseLock();}
 }
 
 function createPostFile_(record,folder,name) {
   const file=Drive.Files.create({name,parents:[folder.id],description:indexDescription_(record)},Utilities.newBlob(JSON.stringify(record),'application/json',name),
     {supportsAllDrives:true,fields:'id'});
-  invalidateIndex_();
+  invalidateIndex_(folder,file.id,record);
   return file;
 }
 
@@ -189,14 +201,22 @@ function driveText_(id) {
 }
 
 function readPost_(file) {
-  const row = JSON.parse(driveText_(file.id));
+  return parsePost_(file,driveText_(file.id));
+}
+
+function parsePost_(file,text) {
+  const row=JSON.parse(text);
   return {...row,id:file.id,category:row.category || 'food',groupId:row.groupId || file.name.slice(5,-5),
     radius:row.radius ?? 1000,version:row.version || 0};
 }
 
+function isPostFile_(file,folder){
+  return file && !file.trashed && file.parents?.includes(folder.id) && /^post-[a-f0-9-]+\.json$/i.test(file.name);
+}
+
 function getPost_(id,folder=folder_()) {
   const file = Drive.Files.get(id,{supportsAllDrives:true,fields:'id,name,parents,trashed'});
-  if (file.trashed || !file.parents?.includes(folder.id) || !/^post-[a-f0-9-]+\.json$/i.test(file.name))
+  if (!isPostFile_(file,folder))
     throw Error('投稿が見つかりません。');
   return readPost_(file);
 }
@@ -213,24 +233,51 @@ function visibility_(row,point,radius) {
 }
 
 // Return lightweight summaries. The body and photograph are read only into the response for an opened record.
-function invalidateIndex_() {
-  PropertiesService.getScriptProperties().setProperty('ORMA_INDEX_VERSION',Utilities.getUuid());
+function indexKey_(folder,version){
+  return 'idx3:'+folder.id+':'+(version || '0');
 }
 
-// Only cache summaries. Ownership and radius checks run on every request.
+// Writers hold the script lock. Reuse immutable chunks and carry only recent changes
+// into a new generation, never extending the original expiry.
+function invalidateIndex_(folder,id,record) {
+  const props=PropertiesService.getScriptProperties();
+  const previous=props.getProperty('ORMA_INDEX_VERSION');
+  const version=Utilities.getUuid();
+  props.setProperty('ORMA_INDEX_VERSION',version);
+  if(!folder || !id)return;
+  try{
+    const cache=CacheService.getScriptCache();
+    const head=JSON.parse(cache.get(indexKey_(folder,previous)));
+    if(!head || head.changes.length>=32)return;
+    const ttl=Math.floor((head.expires-Date.now())/1000);
+    if(ttl<1)return;
+    head.changes.push([id,record?{...JSON.parse(indexDescription_(record)),id}:null]);
+    cache.put(indexKey_(folder,version),JSON.stringify(head),ttl);
+  }catch(_){ /* Missing or oversized header: rebuild from Drive on the next read. */ }
+}
+
 function postIndex_(folder) {
   const cache=CacheService.getScriptCache();
-  const key='idx2:'+folder.id+':'+(PropertiesService.getScriptProperties().getProperty('ORMA_INDEX_VERSION') || '0');
+  const key=indexKey_(folder,PropertiesService.getScriptProperties().getProperty('ORMA_INDEX_VERSION'));
   try {
     const header=cache.get(key);
     if (header) {
-      const keys=JSON.parse(header);
-      const parts=cache.getAll(keys);
-      if (keys.every(k=>parts[k])) return keys.flatMap(k=>JSON.parse(parts[k]));
+      const {keys,changes}=JSON.parse(header);
+      const rows=[];
+      for(let i=0;i<keys.length;i+=80){
+        const group=keys.slice(i,i+80),parts=cache.getAll(group);
+        for(const k of group){
+          if(!parts[k])throw Error('Expired index');
+          rows.push(...JSON.parse(parts[k]));
+        }
+      }
+      if(!changes.length)return rows;
+      const latest=new Map(changes);
+      return rows.filter(row=>!latest.has(row.id)).concat([...latest.values()].filter(Boolean));
     }
   } catch (_) { /* Eviction or cache outage: read Drive. */ }
   const query={q:"'"+folder.id+"' in parents and trashed = false and name contains 'post-'",
-    supportsAllDrives:true,includeItemsFromAllDrives:true,fields:'nextPageToken,files(id,name,description)',pageSize:1000};
+    supportsAllDrives:true,includeItemsFromAllDrives:true,fields:'nextPageToken,files(id,name,description,modifiedTime)',pageSize:1000};
   if (folder.driveId) Object.assign(query,{corpora:'drive',driveId:folder.driveId});
   const rows=[];
   do {
@@ -247,12 +294,15 @@ function postIndex_(folder) {
   } while(query.pageToken);
   try {
     const prefix=Utilities.getUuid(), keys=[];
+    let parts={};
     for(let i=0;i<rows.length;i+=50){
       const part=prefix+':'+i;
-      cache.put(part,JSON.stringify(rows.slice(i,i+50)),60);
+      parts[part]=JSON.stringify(rows.slice(i,i+50));
+      if(Object.keys(parts).length===10){cache.putAll(parts,210);parts={};}
       keys.push(part);
     }
-    if(keys.length && keys.length<=100)cache.put(key,JSON.stringify(keys),45);
+    if(Object.keys(parts).length)cache.putAll(parts,210);
+    if(keys.length<=800)cache.put(key,JSON.stringify({keys,changes:[],expires:Date.now()+180000}),180);
   } catch (_) { /* Caching is optional. */ }
   return rows;
 }
@@ -318,18 +368,44 @@ function sharedEntry(id,point,radius,mine=false) {
 function sharedEntries(ids,point,radius,mine=false) {
   const owner=member_();
   search_(point,radius);
-  if (!Array.isArray(ids) || !ids.length || ids.length>5 || ids.some(id=>typeof id!=='string' || !id))
+  if (!Array.isArray(ids) || !ids.length || ids.length>5 || ids.some(id=>typeof id!=='string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(id)))
     throw Error('読み込む投稿を確認してください。');
   const folder=folder_();
-  const rows=[];
-  for (const id of ids) {
-    try {
-      rows.push(visibleEntry_(getPost_(id,folder),owner,point,radius,mine));
-    } catch (e) {
-      rows.push(null); // Preserve batch positions when an entry disappears or access changes.
+  const unique=[...new Set(ids)];
+  const posts=new Map();
+  if(unique.length===1){
+    try { posts.set(unique[0],getPost_(unique[0],folder)); } catch (_) { /* Removed or unavailable. */ }
+  }else{
+    // Check containment first. Never request the contents of a file outside the post folder.
+    const headers={Authorization:'Bearer '+ScriptApp.getOAuthToken()};
+    function batch(keys,query){
+      const requests=keys.map(id=>({
+        url:'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?supportsAllDrives=true&'+query,
+        headers,muteHttpExceptions:true
+      }));
+      return UrlFetchApp.fetchAll(requests).map(response=>
+        response.getResponseCode()===200 ? response.getContentText('UTF-8') : null);
+    }
+    const meta=batch(unique,'fields=id,name,parents,trashed');
+    const files=[];
+    meta.forEach((text,i)=>{
+      try{
+        const file=JSON.parse(text);
+        if(file?.id===unique[i] && isPostFile_(file,folder))files.push(file);
+      }catch (_) { /* Ignore only the malformed item. */ }
+    });
+    if(files.length){
+      batch(files.map(file=>file.id),'alt=media').forEach((text,i)=>{
+        if(!text)return;
+        try {posts.set(files[i].id,parsePost_(files[i],text));}catch (_) { /* Invalid JSON. */ }
+      });
     }
   }
-  return {rows};
+  return {rows:ids.map(id=>{
+    const row=posts.get(id);
+    if(!row)return null;
+    try{return visibleEntry_({...row},owner,point,radius,mine);}catch (_){return null;}
+  })};
 }
 
 function visibleEntry_(row,owner,point,radius,mine) {
@@ -373,19 +449,21 @@ function changeShared(id,version,changes) {
       const file=Drive.Files.get(id,{supportsAllDrives:true,fields:'trashed'});
       if(file.trashed)return;
     }
-    const row=getPost_(id);
+    const folder=folder_();
+    const row=getPost_(id,folder);
+    let updated=null;
     if (row.owner!==owner) throw Error('自分の日記だけ変更できます。');
     if (row.version!==version) throw Error('投稿が更新されています。一覧から開き直してください。');
     if (changes===null) {
       Drive.Files.update({trashed:true},id,null,{supportsAllDrives:true,fields:'id'});
     } else {
-      const updated=record_({...changes,category:row.category,groupId:row.groupId},owner);
+      updated=record_({...changes,category:row.category,groupId:row.groupId},owner);
       updated.time=row.time;
       if(row.localRef)updated.localRef=row.localRef;
       updated.version=version+1;
       const blob=Utilities.newBlob(JSON.stringify(updated),'application/json');
       Drive.Files.update({description:indexDescription_(updated)},id,blob,{supportsAllDrives:true,fields:'id'});
     }
-    invalidateIndex_();
+    invalidateIndex_(folder,id,updated);
   } finally {lock.releaseLock();}
 }
