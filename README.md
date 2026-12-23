@@ -93,6 +93,8 @@ Google の設定資料: [ウェブアプリ](https://developers.google.com/apps-
 
 ## アイコンを更新する
 
-左上の足跡の輪は `orma-icon-editable.svg`、地図ピン・タブ・ブックマークは `map_pin_green_single.svg` を編集し、同じファイル名で `main` にコミットします。Deploy Orma がSVGを画面に埋め込み、ピンから正方形のPNGを生成して `orma-icons` ブランチに保存し、公開版を更新します。既存のブックマークの表示はブラウザのキャッシュにより遅れて更新される場合があります。
+スマホのホーム画面には、公開URLの末尾を `/exec?home=1` にしてから追加します。通常URLのタブは緑のピン、追加用URLのタブは足跡の輪です。Apps Scriptの埋め込み表示のため、端末によっては頭文字になることがあります。iPhoneでは「ショートカット」の「URLを開く」に通常URLを設定し、ホーム画面に追加するときに[足跡の画像](https://raw.githubusercontent.com/KUWAnOTi/orma/orma-icons/orma-home-512.png)を選ぶ方法もあります。
+
+左上とホーム画面用の足跡の輪は `orma-icon-editable.svg`、地図ピン・タブ・ブックマークは `map_pin_green_single.svg` を編集し、同じファイル名で `main` にコミットします。Deploy Orma がSVGを画面に埋め込み、ピンと足跡から正方形のPNGを生成して `orma-icons` ブランチに保存し、公開版を更新します。既存のブックマークの表示はブラウザのキャッシュにより遅れて更新される場合があります。
 
 「現在地を残す」で100 m以内に閲覧可能なグループの投稿があるとタイトルを入力する前でも「！」と場所ごとのタイトル候補が表示されます。タップするとその場所を追加先に設定し、入力中の写真や本文を引き継ぎます。「新しいあしあと」の横のスイッチでグループに共有するか選びます。通知のアイコンは `nearby-alert.svg` です。`background` が背景、`stroke` が棒、`dot` が点です。このSVGも `main` で編集すると自動反映されます。

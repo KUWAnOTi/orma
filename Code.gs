@@ -1,7 +1,9 @@
-function doGet() {
+function doGet(e) {
   member_();
   return HtmlService.createHtmlOutputFromFile('index').setTitle('Orma')
-    .setFaviconUrl('https://raw.githubusercontent.com/KUWAnOTi/orma/orma-icons/orma-pin-icon.png')
+    .setFaviconUrl(e?.parameter?.home==='1'
+      ? 'https://raw.githubusercontent.com/KUWAnOTi/orma/orma-icons/orma-home-512.png'
+      : 'https://raw.githubusercontent.com/KUWAnOTi/orma/orma-icons/orma-pin-icon.png')
     .addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 

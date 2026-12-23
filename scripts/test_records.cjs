@@ -16,6 +16,11 @@ const ctx=vm.createContext({
 vm.runInContext(fs.readFileSync('Code.gs','utf8'),ctx);
 ctx.member_=()=> 'viewer';ctx.folder_=()=>({id:'test'});
 ctx.getPost_=id=>{if(id==='gone')throw Error();return {...row,id};};
+ctx.HtmlService={createHtmlOutputFromFile:()=>({
+  setTitle(){return this;},setFaviconUrl(url){this.url=url;return this;},addMetaTag(){return this;}
+})};
+assert.match(ctx.doGet().url,/orma-pin-icon[.]png$/);
+assert.match(ctx.doGet({parameter:{home:'1'}}).url,/orma-home-512[.]png$/);
 const pin=ctx.placeIndex(center,1000,'food')[0].mapPoint;
 assert.equal(ctx.placeIndex(null,'all','food').length,0);
 assert.equal(ctx.placeIndex(center,1000,'food',true).length,0);
