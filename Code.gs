@@ -309,16 +309,18 @@ function postIndex_(folder) {
   return rows;
 }
 
-function placeIndex(point,radius,category,mine=false) {
+function placeIndex(point,radius,category,mine=false,manual=false) {
   const owner=member_();
   search_(point,radius);
   const rows=[];
   for(const row of postIndex_(folder_())){
     if(category!=='all' && row.category!==category)continue;
+    // A manually chosen destination is not proof of the viewer's location.
+    if(manual && row.owner!==owner && row.radius!=='all')continue;
     if(mine ? row.owner!==owner : !visibility_(row,point,radius).visible)continue;
     const summary={id:row.id,title:row.title,placeName:row.placeName || '',category:row.category,groupId:row.groupId,time:row.time};
     if(mine && row.localRef)summary.localRef=row.localRef;
-    if(point_(row.point))summary.mapPoint=mine?row.point:approximatePoint_(row.point,row.hasMemory);
+    if(!manual && point_(row.point))summary.mapPoint=mine?row.point:approximatePoint_(row.point,row.hasMemory);
     rows.push(summary);
   }
   return rows.sort((a,b)=>b.time-a.time);

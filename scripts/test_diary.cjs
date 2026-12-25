@@ -86,8 +86,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
      await browseGps(true);
      return [count,fixes];
    }),[1,2]);
-   await p.click('#locate');await p.waitForSelector('#firstStep');
+   await p.click('#locate');await p.waitForSelector('#nearbyChoices button');
+   assert.match(await p.innerText('#nearbyChoices'),/Original/);
+   await p.click('#scope');await p.waitForSelector('#firstStep');
    assert.equal(await p.innerText('#firstStep'),'最初のあしあとを残してみませんか？');
+   await p.click('#scope');
    await p.setInputFiles('#photo',{name:'test.png',mimeType:'image/png',buffer:fs.readFileSync('orma-pin-icon.png')});
    assert.deepEqual(await p.evaluate(async()=>{
      await draftWrites;
@@ -133,6 +136,79 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
      el('cards').lastElementChild.click();
      return [before,el('cards').querySelectorAll('.thread').length];
    }),[24,48]);
+   await tab('write');
+   await p.evaluate(()=>{
+     window.fixes=0;
+     navigator.geolocation.getCurrentPosition=(ok,fail)=>{fixes++;window.failGPS=fail;};
+     window.google.script.run.withSuccessHandler=ok=>({withFailureHandler:()=>({
+       placeIndex:(pt,radius,category,mine,manual)=>{
+         if(mine)return ok([{id:'s',groupId:'pub',title:'Shared Cafe',mapPoint:{lat:35,lng:139},time:4455}]);
+         if(manual && pt?.lat===35 && radius===100)return ok([{id:'s',groupId:'pub',title:'Shared Cafe',category:'food',time:4455}]);
+         ok([]);
+       }
+     })});
+   });
+   await p.fill('#title','My visit');await p.fill('#note','Keep me');
+   await p.click('#pickPast');await p.fill('#pastFilter','shared cafe');
+   await p.click('#pastList button');await p.waitForSelector('#nearbyChoices button');
+   assert.deepEqual(await p.evaluate(()=>[point,livePoint,fixes,el('title').value,el('note').value]),
+     [{lat:35,lng:139},false,0,'My visit','Keep me']);
+   await p.click('#nearbyChoices button');
+   assert.equal(await p.inputValue('#title'),'My visit');
+   assert.equal(await p.inputValue('#placeName'),'Shared Cafe');
+   await p.evaluate(()=>setPoint({lat:35.0007,lng:139},'map'));
+   assert.equal(await p.evaluate(()=>target),'pub');
+   await p.evaluate(()=>setPoint({lat:35.0014,lng:139},'map'));
+   assert.equal(await p.evaluate(()=>target),null);
+   assert.equal(await p.inputValue('#placeName'),'');
+   await p.click('#clearPoint');assert.equal(await p.evaluate(()=>target),null);
+   await p.click('#locate');await p.click('#pickPast');await p.fill('#pastFilter','Original');
+   await p.click('#pastList button');await p.evaluate(()=>failGPS());
+   assert.deepEqual(await p.evaluate(()=>[point.lat,livePoint,privatePoint,el('locate').disabled,fixes]),[38,false,true,false,1]);
+   assert.doesNotMatch(await p.innerText('#position'),/取得できません/);
+   await p.fill('#title','');await p.locator('#nearbyChoices button').filter({hasText:'Original'}).click();
+   assert.equal(await p.inputValue('#title'),'Original');
+   await p.click('#scope');
+   assert.equal(await p.evaluate(()=>target),null);
+   assert.equal(await p.inputValue('#title'),'');
+   await p.fill('#title','Cancel test');
+   const accept=p.listeners('dialog')[0];
+   p.off('dialog',accept);p.once('dialog',d=>d.dismiss());
+   await p.click('#save');await p.waitForFunction(()=>!saving);
+   assert.match(await p.innerText('#message'),/保存していません/);
+   p.on('dialog',accept);await p.click('#scope');
+   await p.fill('#title','From history');await p.click('#save');await p.waitForFunction(()=>!saving);
+   assert.deepEqual(await p.evaluate(async()=>[(await diary()).find(r=>r.title==='From history').point.lat,fixes]),[38,1]);
+   await tab('write');
+   await p.evaluate(()=>{
+     window.mapEvents={};
+     const map={setView(){return this;},on(name,cb){mapEvents[name]=cb;},remove(){}};
+     const layer={addTo(){return this;},on(){},setLatLng(){}};
+     window.L={map:()=>map,tileLayer:()=>layer,marker:()=>layer,icon:()=>({})};
+     leafletReady=Promise.resolve(true);
+   });
+   await p.click('#pickMap');await p.waitForFunction(()=>!!mapEvents.click);
+   assert.equal(await p.evaluate(()=>point),null);
+   await p.evaluate(()=>mapEvents.click({latlng:{lat:35,wrap:()=>({lng:139})}}));
+   await p.waitForSelector('#nearbyChoices button');
+   await p.fill('#title','Pinned');await p.click('#save');await p.waitForFunction(()=>!saving);
+   assert.deepEqual(await p.evaluate(async()=>[(await diary()).find(r=>r.title==='Pinned').point,fixes]),[{lat:35,lng:139},1]);
+   await tab('write');
+   await p.evaluate(()=>{
+     window.google.script.run.withSuccessHandler=ok=>({withFailureHandler:()=>({
+       placeIndex:(pt,radius,category,mine,manual)=>ok(!manual && pt?[{id:'near',groupId:'close',category:'food',title:'Close',time:1}]:[])
+     })});
+     navigator.geolocation.getCurrentPosition=ok=>ok({coords:{latitude:39,longitude:140,accuracy:5}});
+   });
+   await p.click('#locate');await p.waitForSelector('#nearbyChoices button');
+   await p.evaluate(()=>{const now=Date.now;Date.now=()=>now()+60000;});
+   await p.click('#scope');await p.waitForSelector('#nearbyChoices button');
+   assert.equal(await p.innerText('#nearbyChoices'),'Close');
+   await p.click('#nearbyChoices button');await p.click('#scope');
+   await p.evaluate(()=>{navigator.geolocation.getCurrentPosition=ok=>ok({coords:{latitude:40,longitude:140,accuracy:5}});});
+   await p.click('#save');await p.waitForFunction(()=>!saving);
+   assert.match(await p.innerText('#message'),/追加先から/);
+   assert.equal(await p.evaluate(async()=>(await diary()).some(r=>r.groupId==='close')),false);
    // Upgrade a separate existing IndexedDB without changing the original entry or draft.
    const old=await browser.newPage();
    await old.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({
